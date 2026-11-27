@@ -19,6 +19,8 @@ class _DebitNotePageState extends State<DebitNotePage> {
   late final DebitNoteController _debitNoteController;
   late final InventoryController _inventoryController;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _horizontalScrollController = ScrollController();
+  final ScrollController _verticalScrollController = ScrollController();
 
   @override
   void initState() {
@@ -35,6 +37,8 @@ class _DebitNotePageState extends State<DebitNotePage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _horizontalScrollController.dispose();
+    _verticalScrollController.dispose();
     super.dispose();
   }
 
@@ -371,10 +375,13 @@ class _DebitNotePageState extends State<DebitNotePage> {
                         ],
                         Expanded(
                           child: Scrollbar(
-                            thumbVisibility: isMobile,
+                            controller: _horizontalScrollController,
+                            thumbVisibility: true,
                             child: SingleChildScrollView(
+                              controller: _horizontalScrollController,
+                              scrollDirection: Axis.horizontal,
                               child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
+                                controller: _verticalScrollController,
                                 child: DataTable(
                                 headingRowColor: WidgetStateProperty.all(Colors.grey.shade100),
                                 columnSpacing: 24,

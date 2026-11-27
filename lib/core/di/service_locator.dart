@@ -49,6 +49,12 @@ import '../../features/purchase/data/repositories/purchase_repository_impl.dart'
 import '../../features/purchase/domain/repositories/purchase_repository.dart';
 import '../../features/purchase/presentation/controllers/purchase_controller.dart';
 
+// Purchase Order
+import '../../features/purchase_order/data/datasources/purchase_order_remote_data_source.dart';
+import '../../features/purchase_order/data/repositories/purchase_order_repository_impl.dart';
+import '../../features/purchase_order/domain/repositories/purchase_order_repository.dart';
+import '../../features/purchase_order/presentation/controllers/purchase_order_controller.dart';
+
 // Stock Summary (Tally Stock View)
 import '../../features/stock_summary/data/datasources/stock_summary_remote_data_source.dart';
 import '../../features/stock_summary/data/repositories/stock_summary_repository_impl.dart';
@@ -67,6 +73,12 @@ import '../../features/sales/data/datasources/sales_remote_data_source.dart';
 import '../../features/sales/data/repositories/sales_repository_impl.dart';
 import '../../features/sales/domain/repositories/sales_repository.dart';
 import '../../features/sales/presentation/controllers/sales_controller.dart';
+
+// Proforma Invoice
+import '../../features/proforma_invoice/data/datasources/proforma_invoice_remote_data_source.dart';
+import '../../features/proforma_invoice/data/repositories/proforma_invoice_repository_impl.dart';
+import '../../features/proforma_invoice/domain/repositories/proforma_invoice_repository.dart';
+import '../../features/proforma_invoice/presentation/controllers/proforma_invoice_controller.dart';
 
 // Debit Note
 import '../../features/debit_note/data/datasources/debit_note_remote_data_source.dart';
@@ -258,6 +270,19 @@ class ServiceLocator {
     final purchaseController = PurchaseController(repository: purchaseRepository);
     sl._register<PurchaseController>(purchaseController);
 
+    // Purchase Order Data Sources, Repositories & Controller
+    final purchaseOrderRemoteDataSource = PurchaseOrderRemoteDataSourceImpl(apiClient: apiClient);
+    sl._register<PurchaseOrderRemoteDataSource>(purchaseOrderRemoteDataSource);
+
+    final purchaseOrderRepository = PurchaseOrderRepositoryImpl(
+      remoteDataSource: purchaseOrderRemoteDataSource,
+      localDataSource: authLocalDataSource,
+    );
+    sl._register<PurchaseOrderRepository>(purchaseOrderRepository);
+
+    final purchaseOrderController = PurchaseOrderController(repository: purchaseOrderRepository);
+    sl._register<PurchaseOrderController>(purchaseOrderController);
+
     // 12. Stock Summary Data Sources, Repositories, Use Cases & Controller
     final stockSummaryRemoteDataSource = StockSummaryRemoteDataSourceImpl(apiClient: apiClient);
     sl._register<StockSummaryRemoteDataSource>(stockSummaryRemoteDataSource);
@@ -299,6 +324,19 @@ class ServiceLocator {
 
     final salesController = SalesController(repository: salesRepository);
     sl._register<SalesController>(salesController);
+
+    // Proforma Invoice Data Sources, Repositories & Controller
+    final proformaInvoiceRemoteDataSource = ProformaInvoiceRemoteDataSourceImpl(apiClient: apiClient);
+    sl._register<ProformaInvoiceRemoteDataSource>(proformaInvoiceRemoteDataSource);
+
+    final proformaInvoiceRepository = ProformaInvoiceRepositoryImpl(
+      remoteDataSource: proformaInvoiceRemoteDataSource,
+      localDataSource: authLocalDataSource,
+    );
+    sl._register<ProformaInvoiceRepository>(proformaInvoiceRepository);
+
+    final proformaInvoiceController = ProformaInvoiceController(repository: proformaInvoiceRepository);
+    sl._register<ProformaInvoiceController>(proformaInvoiceController);
 
     // 15. Debit Note Data Sources, Repositories & Controller
     final debitNoteRemoteDataSource = DebitNoteRemoteDataSourceImpl(apiClient: apiClient);

@@ -22,6 +22,8 @@ import 'package:mlf_frontend/features/stock_summary/presentation/controllers/sto
 import 'package:mlf_frontend/features/stock_summary/presentation/pages/stock_summary_page.dart';
 import 'package:mlf_frontend/features/stock_transfer/presentation/pages/stock_transfer_page.dart';
 import 'package:mlf_frontend/features/sales/presentation/pages/sales_page.dart';
+import 'package:mlf_frontend/features/proforma_invoice/presentation/pages/proforma_invoice_page.dart';
+import 'package:mlf_frontend/features/purchase_order/presentation/pages/purchase_order_page.dart';
 import 'package:mlf_frontend/features/debit_note/presentation/pages/debit_note_page.dart';
 import 'package:mlf_frontend/features/credit_note/presentation/pages/credit_note_page.dart';
 
@@ -382,41 +384,55 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
                     ),
                     _buildNavItem(
                       index: 5,
+                      icon: Icons.assignment_outlined,
+                      activeIcon: Icons.assignment,
+                      label: 'Purchase Order',
+                      isDrawer: isDrawer,
+                    ),
+                    _buildNavItem(
+                      index: 6,
                       icon: Icons.assessment_outlined,
                       activeIcon: Icons.assessment,
                       label: 'Stock Summary',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 6,
+                      index: 7,
                       icon: Icons.sync_alt_outlined,
                       activeIcon: Icons.sync_alt,
                       label: 'Stock Transfer',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 7,
+                      index: 8,
                       icon: Icons.point_of_sale_outlined,
                       activeIcon: Icons.point_of_sale,
                       label: 'Sales',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 8,
+                      index: 9,
                       icon: Icons.receipt_long_outlined,
                       activeIcon: Icons.receipt_long,
+                      label: 'Proforma Invoice',
+                      isDrawer: isDrawer,
+                    ),
+                    _buildNavItem(
+                      index: 10,
+                      icon: Icons.reply_outlined,
+                      activeIcon: Icons.reply,
                       label: 'Debit Note',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 9,
+                      index: 11,
                       icon: Icons.note_alt_outlined,
                       activeIcon: Icons.note_alt,
                       label: 'Credit Note',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 10,
+                      index: 12,
                       icon: Icons.tune_outlined,
                       activeIcon: Icons.tune,
                       label: 'Environment & Config',
@@ -562,16 +578,20 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
       case 4:
         return 'Purchase Entries & Stock Management';
       case 5:
-        return 'Stock Summary';
+        return 'Purchase Order Management (PO)';
       case 6:
-        return 'Stock Transfer / Inventory Transfer';
+        return 'Stock Summary';
       case 7:
-        return 'Sales Management';
+        return 'Stock Transfer / Inventory Transfer';
       case 8:
-        return 'Debit Note Management';
+        return 'Sales Management';
       case 9:
-        return 'Credit Note Management';
+        return 'Proforma Invoice Management (PI)';
       case 10:
+        return 'Debit Note Management';
+      case 11:
+        return 'Credit Note Management';
+      case 12:
         return 'Environment & Configuration';
       default:
         return 'Portal';
@@ -615,26 +635,34 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
         );
         break;
       case 5:
+        sectionName = 'Purchase Order Management';
+        content = const PurchaseOrderPage();
+        break;
+      case 6:
         sectionName = 'Stock Summary';
         content = StockSummaryPage(controller: _stockSummaryController);
         break;
-      case 6:
+      case 7:
         sectionName = 'Stock Transfer';
         content = const StockTransferPage();
         break;
-      case 7:
+      case 8:
         sectionName = 'Sales Management';
         content = const SalesPage();
         break;
-      case 8:
+      case 9:
+        sectionName = 'Proforma Invoice Management';
+        content = const ProformaInvoicePage();
+        break;
+      case 10:
         sectionName = 'Debit Note';
         content = const DebitNotePage();
         break;
-      case 9:
+      case 11:
         sectionName = 'Credit Note';
         content = const CreditNotePage();
         break;
-      case 10:
+      case 12:
         sectionName = 'Environment Settings';
         content = _buildEnvironmentTab();
         break;
@@ -693,46 +721,60 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
             onTap: () => setState(() => _selectedTabIndex = 4),
           ),
           _buildStatCard(
+            title: 'Purchase Order',
+            subtitle: 'Supplier orders without stock impact',
+            icon: Icons.assignment,
+            color: Colors.brown,
+            onTap: () => setState(() => _selectedTabIndex = 5),
+          ),
+          _buildStatCard(
             title: 'Stock Summary',
             subtitle: 'Tally group & stock summary',
             icon: Icons.assessment,
             color: Colors.green.shade700,
-            onTap: () => setState(() => _selectedTabIndex = 5),
+            onTap: () => setState(() => _selectedTabIndex = 6),
           ),
           _buildStatCard(
             title: 'Stock Transfer',
             subtitle: 'Material transfer & stock journal',
             icon: Icons.sync_alt,
             color: Colors.orange.shade800,
-            onTap: () => setState(() => _selectedTabIndex = 6),
+            onTap: () => setState(() => _selectedTabIndex = 7),
           ),
           _buildStatCard(
             title: 'Sales Management',
             subtitle: 'Outward sales & stock deduction',
             icon: Icons.point_of_sale,
             color: Colors.purple,
-            onTap: () => setState(() => _selectedTabIndex = 7),
+            onTap: () => setState(() => _selectedTabIndex = 8),
+          ),
+          _buildStatCard(
+            title: 'Proforma Invoice',
+            subtitle: 'Quotation & estimation billing',
+            icon: Icons.receipt_long,
+            color: Colors.blue.shade700,
+            onTap: () => setState(() => _selectedTabIndex = 9),
           ),
           _buildStatCard(
             title: 'Debit Note',
             subtitle: 'Outward debit voucher management',
-            icon: Icons.receipt_long,
+            icon: Icons.reply,
             color: Colors.blueGrey,
-            onTap: () => setState(() => _selectedTabIndex = 8),
+            onTap: () => setState(() => _selectedTabIndex = 10),
           ),
           _buildStatCard(
             title: 'Credit Note',
             subtitle: 'Inward credit voucher & returns',
             icon: Icons.note_alt,
             color: Colors.cyan.shade700,
-            onTap: () => setState(() => _selectedTabIndex = 9),
+            onTap: () => setState(() => _selectedTabIndex = 11),
           ),
           _buildStatCard(
             title: 'Environment',
             subtitle: EnvConfig().environment.displayName,
             icon: Icons.tune,
             color: AppColors.yellowDark,
-            onTap: () => setState(() => _selectedTabIndex = 10),
+            onTap: () => setState(() => _selectedTabIndex = 12),
           ),
         ];
 

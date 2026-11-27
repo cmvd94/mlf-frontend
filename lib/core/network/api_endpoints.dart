@@ -108,4 +108,19 @@ class ApiEndpoints {
   static String getCreditNoteById(String id) => '/admin/credit-note/get-a-credit-note/$id';
   static String updateCreditNote(String id) => '/admin/credit-note/update/$id';
   static String deleteCreditNote(String id) => '/admin/credit-note/delete/$id';
+
+  // Proforma Invoice Entries
+  static const String createProformaInvoice = '/admin/proforma-invoice/create';
+  static const String getProformaInvoiceList = '/admin/proforma-invoice/list';
+  static const String availableStockForProformaInvoice = '/admin/proforma-invoice/available-stock';
+  static String getProformaInvoiceById(String id) => '/admin/proforma-invoice/get-a-proforma-invoice/$id';
+  static String updateProformaInvoice(String id) => '/admin/proforma-invoice/update/$id';
+  static String deleteProformaInvoice(String id) => '/admin/proforma-invoice/delete/$id';
+
+  // Purchase Order Entries
+  static const String createPurchaseOrder = '/admin/purchase-order/create';
+  static const String getPurchaseOrderList = '/admin/purchase-order/list';
+  static String getPurchaseOrderById(String id) => '/admin/purchase-order/get-a-purchase-order/$id';
+  static String updatePurchaseOrder(String id) => '/admin/purchase-order/update/$id';
+  static String deletePurchaseOrder(String id) => '/admin/purchase-order/delete/$id';
 }

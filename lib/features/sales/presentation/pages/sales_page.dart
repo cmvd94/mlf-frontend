@@ -20,6 +20,8 @@ class _SalesPageState extends State<SalesPage> {
   late final SalesController _salesController;
   late final InventoryController _inventoryController;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _horizontalScrollController = ScrollController();
+  final ScrollController _verticalScrollController = ScrollController();
 
   @override
   void initState() {
@@ -36,6 +38,8 @@ class _SalesPageState extends State<SalesPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _horizontalScrollController.dispose();
+    _verticalScrollController.dispose();
     super.dispose();
   }
 
@@ -465,10 +469,13 @@ class _SalesPageState extends State<SalesPage> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: Scrollbar(
-                thumbVisibility: isMobile,
+                controller: _horizontalScrollController,
+                thumbVisibility: true,
                 child: SingleChildScrollView(
+                  controller: _horizontalScrollController,
                   scrollDirection: Axis.horizontal,
                   child: SingleChildScrollView(
+                    controller: _verticalScrollController,
                     child: DataTable(
               headingRowColor: MaterialStateProperty.all(Colors.grey.shade100),
               horizontalMargin: 16,

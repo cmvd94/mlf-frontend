@@ -19,6 +19,8 @@ class _CreditNotePageState extends State<CreditNotePage> {
   late final CreditNoteController _creditNoteController;
   late final InventoryController _inventoryController;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _horizontalScrollController = ScrollController();
+  final ScrollController _verticalScrollController = ScrollController();
 
   @override
   void initState() {
@@ -35,6 +37,8 @@ class _CreditNotePageState extends State<CreditNotePage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _horizontalScrollController.dispose();
+    _verticalScrollController.dispose();
     super.dispose();
   }
 
@@ -378,10 +382,13 @@ class _CreditNotePageState extends State<CreditNotePage> {
                         ],
                         Expanded(
                           child: Scrollbar(
-                            thumbVisibility: isMobile,
+                            controller: _horizontalScrollController,
+                            thumbVisibility: true,
                             child: SingleChildScrollView(
+                              controller: _horizontalScrollController,
+                              scrollDirection: Axis.horizontal,
                               child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
+                                controller: _verticalScrollController,
                                 child: DataTable(
                                 headingRowColor: WidgetStateProperty.all(Colors.grey.shade100),
                                 columnSpacing: 24,
