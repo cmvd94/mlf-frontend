@@ -3,13 +3,29 @@ import 'package:mlf_frontend/core/constants/app_colors.dart';
 import '../../domain/entities/debit_note_entity.dart';
 import 'debit_note_bill_dialog.dart';
 
-class DebitNoteDetailDialog extends StatelessWidget {
+class DebitNoteDetailDialog extends StatefulWidget {
   final DebitNoteEntity debitNote;
 
   const DebitNoteDetailDialog({super.key, required this.debitNote});
 
   @override
+  State<DebitNoteDetailDialog> createState() => _DebitNoteDetailDialogState();
+}
+
+class _DebitNoteDetailDialogState extends State<DebitNoteDetailDialog> {
+  final ScrollController _verticalScrollController = ScrollController();
+  final ScrollController _horizontalScrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _verticalScrollController.dispose();
+    _horizontalScrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final debitNote = widget.debitNote;
     final localDate = debitNote.date.toLocal();
     final dateStr =
         '${localDate.day.toString().padLeft(2, '0')}/${localDate.month.toString().padLeft(2, '0')}/${localDate.year}';
@@ -113,10 +129,13 @@ class DebitNoteDetailDialog extends StatelessWidget {
               // Items Table
               Flexible(
                 child: Scrollbar(
+                  controller: _verticalScrollController,
                   thumbVisibility: isMobile,
                   child: SingleChildScrollView(
+                    controller: _verticalScrollController,
                     scrollDirection: Axis.vertical,
                     child: SingleChildScrollView(
+                      controller: _horizontalScrollController,
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
                       headingRowColor: WidgetStateProperty.all(Colors.grey.shade100),

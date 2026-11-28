@@ -24,6 +24,7 @@ class PurchaseManagementPage extends StatefulWidget {
 
 class _PurchaseManagementPageState extends State<PurchaseManagementPage> {
   final _searchController = TextEditingController();
+  final ScrollController _horizontalScrollController = ScrollController();
 
   @override
   void initState() {
@@ -35,6 +36,7 @@ class _PurchaseManagementPageState extends State<PurchaseManagementPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _horizontalScrollController.dispose();
     super.dispose();
   }
 
@@ -312,8 +314,10 @@ class _PurchaseManagementPageState extends State<PurchaseManagementPage> {
         Card(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           child: Scrollbar(
+            controller: _horizontalScrollController,
             thumbVisibility: isMobile,
             child: SingleChildScrollView(
+              controller: _horizontalScrollController,
               scrollDirection: Axis.horizontal,
               child: DataTable(
           columns: const [

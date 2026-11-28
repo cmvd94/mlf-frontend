@@ -94,6 +94,7 @@ class _PurchaseEntryDialogState extends State<PurchaseEntryDialog> {
   bool get isEditing => widget.existingPurchase != null;
   bool _isFullScreen = false;
   String? _formErrorMessage;
+  final ScrollController _itemsScrollController = ScrollController();
 
   void _showError(String message) {
     if (mounted) {
@@ -151,6 +152,7 @@ class _PurchaseEntryDialogState extends State<PurchaseEntryDialog> {
   @override
   void dispose() {
     _notesController.dispose();
+    _itemsScrollController.dispose();
     for (final row in _rows) {
       row.dispose();
     }
@@ -641,8 +643,10 @@ class _PurchaseEntryDialogState extends State<PurchaseEntryDialog> {
 
                               // Scrollable Items Table
                               Scrollbar(
+                                controller: _itemsScrollController,
                                 thumbVisibility: isMobile,
                                 child: SingleChildScrollView(
+                                  controller: _itemsScrollController,
                                   scrollDirection: Axis.horizontal,
                                   child: SizedBox(
                                     width: 1200,

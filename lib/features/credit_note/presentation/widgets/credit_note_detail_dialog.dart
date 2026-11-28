@@ -3,13 +3,29 @@ import 'package:mlf_frontend/core/constants/app_colors.dart';
 import '../../domain/entities/credit_note_entity.dart';
 import 'credit_note_bill_dialog.dart';
 
-class CreditNoteDetailDialog extends StatelessWidget {
+class CreditNoteDetailDialog extends StatefulWidget {
   final CreditNoteEntity creditNote;
 
   const CreditNoteDetailDialog({super.key, required this.creditNote});
 
   @override
+  State<CreditNoteDetailDialog> createState() => _CreditNoteDetailDialogState();
+}
+
+class _CreditNoteDetailDialogState extends State<CreditNoteDetailDialog> {
+  final ScrollController _verticalScrollController = ScrollController();
+  final ScrollController _horizontalScrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _verticalScrollController.dispose();
+    _horizontalScrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final creditNote = widget.creditNote;
     final localDate = creditNote.date.toLocal();
     final dateStr =
         '${localDate.day.toString().padLeft(2, '0')}/${localDate.month.toString().padLeft(2, '0')}/${localDate.year}';
@@ -111,10 +127,13 @@ class CreditNoteDetailDialog extends StatelessWidget {
               // Items Table
               Flexible(
                 child: Scrollbar(
+                  controller: _verticalScrollController,
                   thumbVisibility: isMobile,
                   child: SingleChildScrollView(
+                    controller: _verticalScrollController,
                     scrollDirection: Axis.vertical,
                     child: SingleChildScrollView(
+                      controller: _horizontalScrollController,
                       scrollDirection: Axis.horizontal,
                       child: DataTable(
                       headingRowColor: WidgetStateProperty.all(Colors.grey.shade100),

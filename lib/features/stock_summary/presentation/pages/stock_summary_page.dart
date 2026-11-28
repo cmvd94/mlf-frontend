@@ -17,6 +17,7 @@ class StockSummaryPage extends StatefulWidget {
 class _StockSummaryPageState extends State<StockSummaryPage> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _keyboardFocusNode = FocusNode();
+  final ScrollController _horizontalScrollController = ScrollController();
   late final GodownController _godownController;
 
   @override
@@ -33,6 +34,7 @@ class _StockSummaryPageState extends State<StockSummaryPage> {
   void dispose() {
     _searchController.dispose();
     _keyboardFocusNode.dispose();
+    _horizontalScrollController.dispose();
     super.dispose();
   }
 
@@ -83,8 +85,10 @@ class _StockSummaryPageState extends State<StockSummaryPage> {
                 Expanded(
                   child: isMobile
                       ? Scrollbar(
+                          controller: _horizontalScrollController,
                           thumbVisibility: true,
                           child: SingleChildScrollView(
+                            controller: _horizontalScrollController,
                             scrollDirection: Axis.horizontal,
                             child: SizedBox(
                               width: 1050,

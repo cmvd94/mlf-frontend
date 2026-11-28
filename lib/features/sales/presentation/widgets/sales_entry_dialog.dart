@@ -97,6 +97,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
   bool _isInit = true;
   bool _isFullScreen = false;
   String? _formErrorMessage;
+  final ScrollController _itemsScrollController = ScrollController();
 
   static const List<double> _gstOptions = [0, 5, 12, 18, 28];
 
@@ -191,6 +192,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
     _invoiceNoController.dispose();
     _dcNoController.dispose();
     _notesController.dispose();
+    _itemsScrollController.dispose();
     for (final row in _rows) {
       row.dispose();
     }
@@ -895,8 +897,10 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
 
                                     // Horizontally Scrollable Items Table
                                     Scrollbar(
+                                      controller: _itemsScrollController,
                                       thumbVisibility: isMobile,
                                       child: SingleChildScrollView(
+                                        controller: _itemsScrollController,
                                         scrollDirection: Axis.horizontal,
                                         child: SizedBox(
                                           width: 1200,

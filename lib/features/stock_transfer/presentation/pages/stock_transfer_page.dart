@@ -20,6 +20,8 @@ class _StockTransferPageState extends State<StockTransferPage> {
   late final StockTransferController _controller;
   late final GodownController _godownController;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _horizontalScrollController = ScrollController();
+  final ScrollController _verticalScrollController = ScrollController();
 
   @override
   void initState() {
@@ -38,6 +40,8 @@ class _StockTransferPageState extends State<StockTransferPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _horizontalScrollController.dispose();
+    _verticalScrollController.dispose();
     super.dispose();
   }
 
@@ -457,10 +461,13 @@ class _StockTransferPageState extends State<StockTransferPage> {
               border: Border.all(color: Colors.grey.shade200),
             ),
             child: Scrollbar(
+              controller: _horizontalScrollController,
               thumbVisibility: isMobile,
               child: SingleChildScrollView(
+                controller: _horizontalScrollController,
+                scrollDirection: Axis.horizontal,
                 child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                  controller: _verticalScrollController,
                   child: DataTable(
             headingRowColor: MaterialStateProperty.all(Colors.grey.shade100),
             columns: const [
