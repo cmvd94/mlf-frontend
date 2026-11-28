@@ -7,6 +7,7 @@ import '../../domain/entities/credit_note_entity.dart';
 import '../controllers/credit_note_controller.dart';
 import '../widgets/credit_note_entry_dialog.dart';
 import '../widgets/credit_note_detail_dialog.dart';
+import '../widgets/credit_note_bill_dialog.dart';
 
 class CreditNotePage extends StatefulWidget {
   const CreditNotePage({super.key});
@@ -448,6 +449,16 @@ class _CreditNotePageState extends State<CreditNotePage> {
                                         Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
+                                            IconButton(
+                                              tooltip: 'Print / PDF',
+                                              icon: const Icon(Icons.print_outlined, size: 18, color: AppColors.primary),
+                                              onPressed: () {
+                                                showDialog(
+                                                  context: context,
+                                                  builder: (_) => CreditNoteBillDialog(creditNote: cn),
+                                                );
+                                              },
+                                            ),
                                             IconButton(
                                               tooltip: 'View Details',
                                               icon: const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),

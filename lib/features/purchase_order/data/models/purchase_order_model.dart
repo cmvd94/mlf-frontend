@@ -86,11 +86,18 @@ class PurchaseOrderModel extends PurchaseOrderEntity {
     required super.partyId,
     required super.partyName,
     super.partyCode,
+    super.partyAddress,
+    super.partyGstin,
+    super.partyPhone,
     required super.purchaseTypeId,
     required super.purchaseTypeName,
     super.companyGodownId,
     super.companyGodownName,
     super.companyGodownCode,
+    super.companyGodownAddress,
+    super.companyGodownPincode,
+    super.companyGodownState,
+    super.companyGodownDistrict,
     super.items,
     super.subTotal,
     super.isGstBill,
@@ -119,7 +126,13 @@ class PurchaseOrderModel extends PurchaseOrderEntity {
 
     return PurchaseOrderModel(
       id: json['_id']?.toString() ?? '',
-      poNumber: json['poNumber']?.toString() ?? '',
+      poNumber: (json['poNumber'] != null && json['poNumber'].toString().trim().isNotEmpty)
+          ? json['poNumber'].toString().trim()
+          : (json['purchaseOrderNumber'] != null && json['purchaseOrderNumber'].toString().trim().isNotEmpty
+              ? json['purchaseOrderNumber'].toString().trim()
+              : (json['_id'] != null && json['_id'].toString().length >= 6
+                  ? 'PO_${json['_id'].toString().substring(json['_id'].toString().length - 6).toUpperCase()}'
+                  : (json['_id']?.toString() ?? ''))),
       date: json['date'] != null
           ? DateTime.tryParse(json['date'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -130,6 +143,11 @@ class PurchaseOrderModel extends PurchaseOrderEntity {
       partyCode: partyData is Map
           ? (partyData['partyCode']?.toString() ?? partyData['partyId']?.toString() ?? '')
           : '',
+      partyAddress: partyData is Map ? partyData['address']?.toString() ?? '' : '',
+      partyGstin: partyData is Map ? partyData['gstin']?.toString() ?? '' : '',
+      partyPhone: partyData is Map
+          ? (partyData['phoneNumber']?.toString() ?? partyData['phone']?.toString() ?? '')
+          : '',
       purchaseTypeId: purchaseTypeData is Map
           ? purchaseTypeData['_id']?.toString() ?? ''
           : purchaseTypeData?.toString() ?? '',
@@ -139,6 +157,10 @@ class PurchaseOrderModel extends PurchaseOrderEntity {
           : companyGodownData?.toString() ?? '',
       companyGodownName: companyGodownData is Map ? companyGodownData['name']?.toString() ?? '' : '',
       companyGodownCode: companyGodownData is Map ? companyGodownData['godownId']?.toString() ?? '' : '',
+      companyGodownAddress: companyGodownData is Map ? companyGodownData['address']?.toString() ?? '' : '',
+      companyGodownPincode: companyGodownData is Map ? companyGodownData['pincode']?.toString() ?? '' : '',
+      companyGodownState: companyGodownData is Map ? companyGodownData['state']?.toString() ?? '' : '',
+      companyGodownDistrict: companyGodownData is Map ? companyGodownData['district']?.toString() ?? '' : '',
       items: itemsList,
       subTotal: json['subTotal'] != null ? (json['subTotal'] as num).toDouble() : 0.0,
       isGstBill: json['isGstBill'] == true,

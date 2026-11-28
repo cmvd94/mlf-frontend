@@ -6,6 +6,7 @@ import 'package:mlf_frontend/features/inventory/presentation/controllers/invento
 import '../controllers/purchase_controller.dart';
 import '../widgets/purchase_entry_dialog.dart';
 import '../widgets/purchase_detail_dialog.dart';
+import '../widgets/purchase_bill_dialog.dart';
 
 class PurchaseManagementPage extends StatefulWidget {
   final PurchaseController purchaseController;
@@ -393,6 +394,16 @@ class _PurchaseManagementPageState extends State<PurchaseManagementPage> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      IconButton(
+                        icon: const Icon(Icons.print_outlined, size: 18, color: AppColors.primary),
+                        tooltip: 'Print / PDF',
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) => PurchaseBillDialog(purchase: purchase),
+                          );
+                        },
+                      ),
                       IconButton(
                         icon: const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
                         tooltip: 'View Details',

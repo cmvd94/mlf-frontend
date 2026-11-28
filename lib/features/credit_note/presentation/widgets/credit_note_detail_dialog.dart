@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mlf_frontend/core/constants/app_colors.dart';
 import '../../domain/entities/credit_note_entity.dart';
+import 'credit_note_bill_dialog.dart';
 
 class CreditNoteDetailDialog extends StatelessWidget {
   final CreditNoteEntity creditNote;
@@ -56,6 +57,16 @@ class CreditNoteDetailDialog extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.print, color: AppColors.primary),
+                    tooltip: 'Print / PDF',
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => CreditNoteBillDialog(creditNote: creditNote),
+                      );
+                    },
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),

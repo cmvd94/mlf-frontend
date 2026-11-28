@@ -29,7 +29,7 @@ class PurchaseOrderItemEntity {
     required this.itemName,
     this.itemCode = '',
     this.itemStock = 0.0,
-    required this.godownId,
+    this.godownId = '',
     this.godownName = '',
     this.godownCode = '',
     this.companyGodownId,
@@ -68,7 +68,7 @@ class PurchaseOrderItemInput {
   const PurchaseOrderItemInput({
     this.id,
     required this.itemId,
-    required this.godownId,
+    this.godownId = '',
     this.companyGodownId,
     this.dcNo = '',
     this.lotNo = '',
@@ -84,7 +84,7 @@ class PurchaseOrderItemInput {
   Map<String, dynamic> toJson() => {
     if (id != null && id!.isNotEmpty) '_id': id,
     'itemId': itemId,
-    'godownId': godownId,
+    'godownId': godownId.isNotEmpty ? godownId : (companyGodownId ?? ''),
     if (companyGodownId != null && companyGodownId!.isNotEmpty) 'companyGodownId': companyGodownId,
     'dcNo': dcNo.isNotEmpty ? dcNo : batchNo,
     'lotNo': lotNo,
@@ -105,11 +105,18 @@ class PurchaseOrderEntity {
   final String partyId;
   final String partyName;
   final String partyCode;
+  final String partyAddress;
+  final String partyGstin;
+  final String partyPhone;
   final String purchaseTypeId;
   final String purchaseTypeName;
   final String companyGodownId;
   final String companyGodownName;
   final String companyGodownCode;
+  final String companyGodownAddress;
+  final String companyGodownPincode;
+  final String companyGodownState;
+  final String companyGodownDistrict;
   final List<PurchaseOrderItemEntity> items;
   final double subTotal;
   final bool isGstBill;
@@ -129,11 +136,18 @@ class PurchaseOrderEntity {
     required this.partyId,
     required this.partyName,
     this.partyCode = '',
+    this.partyAddress = '',
+    this.partyGstin = '',
+    this.partyPhone = '',
     required this.purchaseTypeId,
     required this.purchaseTypeName,
     this.companyGodownId = '',
     this.companyGodownName = '',
     this.companyGodownCode = '',
+    this.companyGodownAddress = '',
+    this.companyGodownPincode = '',
+    this.companyGodownState = '',
+    this.companyGodownDistrict = '',
     this.items = const [],
     this.subTotal = 0.0,
     this.isGstBill = false,

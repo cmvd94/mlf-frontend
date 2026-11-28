@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mlf_frontend/core/constants/app_colors.dart';
 import '../../domain/entities/purchase_order_entity.dart';
+import 'purchase_order_bill_dialog.dart';
 
 class PurchaseOrderDetailDialog extends StatelessWidget {
   final PurchaseOrderEntity purchaseOrder;
@@ -57,6 +58,16 @@ class PurchaseOrderDetailDialog extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.print_outlined, color: AppColors.primary),
+                    tooltip: 'Print Purchase Order',
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => PurchaseOrderBillDialog(purchaseOrder: purchaseOrder),
+                      );
+                    },
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -135,11 +146,12 @@ class PurchaseOrderDetailDialog extends StatelessWidget {
                             columns: const [
                               DataColumn(label: Text('#', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('Item', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('Godown', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('DC #', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('Lot #', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('Actual Qty', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('Billed Qty', style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text('UOM', style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text('UOM Qty', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('Rate', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('Per', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('Amount', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -160,11 +172,12 @@ class PurchaseOrderDetailDialog extends StatelessWidget {
                                       ],
                                     ),
                                   ),
-                                  DataCell(Text(it.godownName.isNotEmpty ? it.godownName : '-')),
                                   DataCell(Text(it.dcNo.isNotEmpty ? it.dcNo : '-')),
                                   DataCell(Text(it.lotNo.isNotEmpty ? it.lotNo : '-')),
-                                  DataCell(Text('${it.actualQuantity.toStringAsFixed(2)} ${it.uomSymbol}')),
-                                  DataCell(Text('${it.billedQuantity.toStringAsFixed(2)} ${it.uomSymbol}')),
+                                  DataCell(Text(it.actualQuantity.toStringAsFixed(2))),
+                                  DataCell(Text(it.billedQuantity.toStringAsFixed(2))),
+                                  DataCell(Text(it.uomSymbol.isNotEmpty ? it.uomSymbol : '-')),
+                                  DataCell(Text(it.uomQuantity.toStringAsFixed(2))),
                                   DataCell(Text('₹${it.rate.toStringAsFixed(2)}')),
                                   DataCell(Text(it.perSymbol.isNotEmpty ? it.perSymbol : '-')),
                                   DataCell(
@@ -196,27 +209,24 @@ class PurchaseOrderDetailDialog extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('Subtotal:', style: TextStyle(fontSize: 13)),
+                                  const Expanded(child: Text('Subtotal:', style: TextStyle(fontSize: 13))),
                                   Text('₹${purchaseOrder.subTotal.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
                                 ],
                               ),
                               if (purchaseOrder.isGstBill) ...[
                                 const SizedBox(height: 6),
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text('GST (${purchaseOrder.gstPercentage.toStringAsFixed(0)}%):', style: const TextStyle(fontSize: 13, color: AppColors.primary)),
+                                    Expanded(child: Text('GST (${purchaseOrder.gstPercentage.toStringAsFixed(0)}%):', style: const TextStyle(fontSize: 13, color: AppColors.primary))),
                                     Text('₹${purchaseOrder.gstAmount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primary)),
                                   ],
                                 ),
                               ],
                               const Divider(height: 16),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('Total Amount:', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                                  const Expanded(child: Text('Total Amount:', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold))),
                                   Text(
                                     '₹${purchaseOrder.totalAmount.toStringAsFixed(2)}',
                                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green),

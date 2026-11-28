@@ -7,6 +7,7 @@ import '../../domain/entities/debit_note_entity.dart';
 import '../controllers/debit_note_controller.dart';
 import '../widgets/debit_note_entry_dialog.dart';
 import '../widgets/debit_note_detail_dialog.dart';
+import '../widgets/debit_note_bill_dialog.dart';
 
 class DebitNotePage extends StatefulWidget {
   const DebitNotePage({super.key});
@@ -441,6 +442,16 @@ class _DebitNotePageState extends State<DebitNotePage> {
                                         Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
+                                            IconButton(
+                                              tooltip: 'Print / PDF',
+                                              icon: const Icon(Icons.print_outlined, size: 18, color: AppColors.primary),
+                                              onPressed: () {
+                                                showDialog(
+                                                  context: context,
+                                                  builder: (_) => DebitNoteBillDialog(debitNote: dn),
+                                                );
+                                              },
+                                            ),
                                             IconButton(
                                               tooltip: 'View Details',
                                               icon: const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),

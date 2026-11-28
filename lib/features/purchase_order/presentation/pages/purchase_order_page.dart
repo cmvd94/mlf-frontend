@@ -7,6 +7,7 @@ import '../../domain/entities/purchase_order_entity.dart';
 import '../controllers/purchase_order_controller.dart';
 import '../widgets/purchase_order_entry_dialog.dart';
 import '../widgets/purchase_order_detail_dialog.dart';
+import '../widgets/purchase_order_bill_dialog.dart';
 
 class PurchaseOrderPage extends StatefulWidget {
   const PurchaseOrderPage({super.key});
@@ -77,6 +78,13 @@ class _PurchaseOrderPageState extends State<PurchaseOrderPage> {
     showDialog(
       context: context,
       builder: (_) => PurchaseOrderDetailDialog(purchaseOrder: po),
+    );
+  }
+
+  void _openPrintDialog(PurchaseOrderEntity po) {
+    showDialog(
+      context: context,
+      builder: (_) => PurchaseOrderBillDialog(purchaseOrder: po),
     );
   }
 
@@ -520,6 +528,11 @@ class _PurchaseOrderPageState extends State<PurchaseOrderPage> {
                                     icon: const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
                                     tooltip: 'View Details',
                                     onPressed: () => _openDetailDialog(po),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.print_outlined, size: 18, color: Colors.blueGrey),
+                                    tooltip: 'Print Purchase Order',
+                                    onPressed: () => _openPrintDialog(po),
                                   ),
                                   IconButton(
                                     icon: const Icon(Icons.edit_outlined, size: 18, color: Colors.blue),

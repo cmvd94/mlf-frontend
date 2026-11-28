@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mlf_frontend/core/constants/app_colors.dart';
 import '../../domain/entities/debit_note_entity.dart';
+import 'debit_note_bill_dialog.dart';
 
 class DebitNoteDetailDialog extends StatelessWidget {
   final DebitNoteEntity debitNote;
@@ -56,6 +57,16 @@ class DebitNoteDetailDialog extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.print, color: AppColors.primary),
+                    tooltip: 'Print / PDF',
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => DebitNoteBillDialog(debitNote: debitNote),
+                      );
+                    },
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),

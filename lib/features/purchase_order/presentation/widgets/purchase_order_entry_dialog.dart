@@ -193,6 +193,9 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
         if (item != null) {
           row.uomId = item.defaultUomId;
           row.perId = item.defaultPerId;
+          if (row.uomQtyController.text.isEmpty) {
+            row.uomQtyController.text = '1';
+          }
           if (item.standardRate > 0 && row.rateController.text.isEmpty) {
             row.rateController.text = item.standardRate.toString();
           }
@@ -250,12 +253,13 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
           _showError('Row ${i + 1}: Please select an Item');
           return;
         }
-        if (row.godownId == null || row.godownId!.isEmpty) {
-          _showError('Row ${i + 1}: Please select a Godown');
-          return;
-        }
         if (row.uomId == null || row.uomId!.isEmpty) {
           _showError('Row ${i + 1}: Please select a Unit of Measurement (UOM)');
+          return;
+        }
+        final uomQty = double.tryParse(row.uomQtyController.text.trim());
+        if (uomQty == null || uomQty <= 0) {
+          _showError('Row ${i + 1}: Please enter a valid UOM Quantity');
           return;
         }
         if (row.perId == null || row.perId!.isEmpty) {
@@ -273,7 +277,7 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
         return PurchaseOrderItemInput(
           id: r.id,
           itemId: r.itemId!,
-          godownId: r.godownId!,
+          godownId: _selectedCompanyGodownId!,
           companyGodownId: _selectedCompanyGodownId,
           dcNo: r.dcNoController.text.trim(),
           lotNo: r.lotNoController.text.trim(),
@@ -407,7 +411,7 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
                       children: [
                         _buildFormHeaderCard(isMobile, parties, purchaseTypes, companyGodowns),
                         const SizedBox(height: 16),
-                        _buildItemsSection(isMobile, items, allGodowns, uoms, perUnits),
+                        _buildItemsSection(isMobile, items, uoms, perUnits),
                         const SizedBox(height: 16),
                         _buildNotesAndSummary(isMobile, subtotal, totalAmount),
                       ],
@@ -569,11 +573,6 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
                     onChanged: (val) {
                       setState(() {
                         _selectedCompanyGodownId = val;
-                        for (final r in _rows) {
-                          if (r.godownId == null) {
-                            r.godownId = val;
-                          }
-                        }
                       });
                     },
                     validator: (val) => val == null || val.isEmpty ? 'Company Godown is required' : null,
@@ -590,7 +589,6 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
   Widget _buildItemsSection(
     bool isMobile,
     List<ItemEntity> items,
-    List<GodownEntity> allGodowns,
     List<UomEntity> uoms,
     List<PerUnitEntity> perUnits,
   ) {
@@ -626,7 +624,7 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
             ),
             const SizedBox(height: 12),
             ...List.generate(_rows.length, (index) {
-              return _buildItemRow(index, isMobile, items, allGodowns, uoms, perUnits);
+              return _buildItemRow(index, isMobile, items, uoms, perUnits);
             }),
           ],
         ),
@@ -638,7 +636,6 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
     int index,
     bool isMobile,
     List<ItemEntity> items,
-    List<GodownEntity> allGodowns,
     List<UomEntity> uoms,
     List<PerUnitEntity> perUnits,
   ) {
@@ -693,22 +690,6 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
                     subtitle: it.itemCode.isNotEmpty ? 'Code: ${it.itemCode}' : null,
                   )).toList(),
                   onChanged: (val) => _onItemChanged(index, val),
-                  validator: (val) => val == null || val.isEmpty ? 'Required' : null,
-                ),
-              ),
-              SizedBox(
-                width: isMobile ? double.infinity : 180,
-                child: AppPopupSelectField<String>(
-                  key: ValueKey('po_godown_${index}_${row.godownId}'),
-                  value: row.godownId ?? _selectedCompanyGodownId,
-                  labelText: 'Godown *',
-                  hintText: 'Select Godown',
-                  title: 'Select Item Godown',
-                  items: allGodowns.map((g) => AppPopupOption<String>(
-                    value: g.id,
-                    label: g.name,
-                  )).toList(),
-                  onChanged: (val) => setState(() => row.godownId = val),
                   validator: (val) => val == null || val.isEmpty ? 'Required' : null,
                 ),
               ),
@@ -775,6 +756,24 @@ class _PurchaseOrderEntryDialogState extends State<PurchaseOrderEntryDialog> {
                   )).toList(),
                   onChanged: (val) => setState(() => row.uomId = val),
                   validator: (val) => val == null || val.isEmpty ? 'Required' : null,
+                ),
+              ),
+              SizedBox(
+                width: isMobile ? double.infinity : 100,
+                child: TextFormField(
+                  controller: row.uomQtyController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'UOM Qty *',
+                    border: OutlineInputBorder(),
+                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) return 'Required';
+                    final n = double.tryParse(val.trim());
+                    if (n == null || n <= 0) return 'Invalid';
+                    return null;
+                  },
                 ),
               ),
               SizedBox(

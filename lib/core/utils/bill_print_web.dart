@@ -3,13 +3,20 @@ import 'dart:html' as html;
 
 void printBillHtml(String htmlContent) {
   try {
-    final iframe = html.IFrameElement();
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
+    final existing = html.document.getElementById('__print_bill_iframe__');
+    existing?.remove();
+
+    final iframe = html.IFrameElement()
+      ..id = '__print_bill_iframe__'
+      ..style.position = 'fixed'
+      ..style.left = '-10000px'
+      ..style.top = '-10000px'
+      ..style.width = '1000px'
+      ..style.height = '1000px'
+      ..style.border = '0'
+      ..style.opacity = '0'
+      ..style.pointerEvents = 'none';
+
     html.document.body?.children.add(iframe);
 
     final win = iframe.contentWindow;
@@ -18,17 +25,38 @@ void printBillHtml(String htmlContent) {
       doc.open();
       doc.write(htmlContent);
       doc.close();
+
       Future.delayed(const Duration(milliseconds: 300), () {
-        (win as dynamic).focus();
-        (win as dynamic).print();
-        Future.delayed(const Duration(seconds: 2), () {
+        try {
+          (win as dynamic).focus();
+          (win as dynamic).print();
+        } catch (_) {
+          _openPrintTab(htmlContent);
+        }
+        Future.delayed(const Duration(seconds: 3), () {
           iframe.remove();
         });
       });
     } else {
-      html.window.print();
+      _openPrintTab(htmlContent);
     }
   } catch (e) {
+    _openPrintTab(htmlContent);
+  }
+}
+
+void _openPrintTab(String htmlContent) {
+  try {
+    final blob = html.Blob([htmlContent], 'text/html');
+    final url = html.Url.createObjectUrlFromBlob(blob);
+    final dynamic printWin = html.window.open(url, '_blank');
+    Future.delayed(const Duration(milliseconds: 500), () {
+      try {
+        printWin?.focus();
+        printWin?.print();
+      } catch (_) {}
+    });
+  } catch (_) {
     html.window.print();
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mlf_frontend/core/constants/app_colors.dart';
 import '../../domain/entities/purchase_entity.dart';
+import 'purchase_bill_dialog.dart';
 
 class PurchaseDetailDialog extends StatelessWidget {
   final PurchaseEntity purchase;
@@ -82,6 +83,16 @@ class PurchaseDetailDialog extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.print, color: AppColors.primary),
+                    tooltip: 'Print / PDF',
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => PurchaseBillDialog(purchase: purchase),
+                      );
+                    },
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
