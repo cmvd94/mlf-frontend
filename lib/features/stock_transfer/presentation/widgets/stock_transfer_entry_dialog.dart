@@ -913,9 +913,12 @@ class _StockTransferEntryDialogState extends State<StockTransferEntryDialog> {
             headerIcon: Icons.inventory_2_outlined,
             isDense: true,
             items: availableList.map((s) {
+              final stockStr = s.uomQuantity > 0 && s.uomSymbol.isNotEmpty && s.perSymbol.isNotEmpty
+                  ? '${s.uomQuantity.toStringAsFixed(s.uomQuantity.truncateToDouble() == s.uomQuantity ? 0 : 2)} ${s.uomSymbol} • ${s.currentStock.toStringAsFixed(s.currentStock.truncateToDouble() == s.currentStock ? 0 : 2)} ${s.perSymbol}'
+                  : '${s.currentStock.toStringAsFixed(s.currentStock.truncateToDouble() == s.currentStock ? 0 : 2)} ${s.perSymbol.isNotEmpty ? s.perSymbol : s.uomSymbol}';
               final tags = <String>[
                 'Godown: ${s.godownName}',
-                'Stock: ${s.currentStock} ${s.uomSymbol}',
+                'Stock: $stockStr',
                 if (s.lotNo.isNotEmpty) 'Lot: ${s.lotNo}',
                 if (s.dcNo.isNotEmpty) 'DC: ${s.dcNo}',
               ];

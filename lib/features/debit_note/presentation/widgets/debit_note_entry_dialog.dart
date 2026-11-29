@@ -1020,8 +1020,11 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               items: availableStocksForItem.map((s) {
                 final batchLabel = s.lotNo.isNotEmpty ? 'Lot: ${s.lotNo}' : (s.dcNo.isNotEmpty ? 'DC: ${s.dcNo}' : '');
+                final stockStr = s.uomQuantity > 0 && s.uomSymbol.isNotEmpty && s.perSymbol.isNotEmpty
+                    ? '${s.uomQuantity.toStringAsFixed(s.uomQuantity.truncateToDouble() == s.uomQuantity ? 0 : 2)} ${s.uomSymbol} • ${s.currentStock.toStringAsFixed(s.currentStock.truncateToDouble() == s.currentStock ? 0 : 2)} ${s.perSymbol}'
+                    : '${s.currentStock.toStringAsFixed(s.currentStock.truncateToDouble() == s.currentStock ? 0 : 2)} ${s.perSymbol.isNotEmpty ? s.perSymbol : s.uomSymbol}';
                 final tags = <String>[
-                  'Stock: ${s.currentStock} ${s.uomSymbol}',
+                  'Stock: $stockStr',
                   if (batchLabel.isNotEmpty) batchLabel,
                 ];
                 return AppPopupOption<String>(

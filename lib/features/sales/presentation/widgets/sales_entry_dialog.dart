@@ -340,7 +340,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
     row.lotNoController.text = stock.lotNo;
     row.uomId = stock.uomId.isNotEmpty ? stock.uomId : itemDoc?.defaultUomId;
     row.perId = stock.perId.isNotEmpty ? stock.perId : itemDoc?.defaultPerId;
-    row.uomQtyController.text = stock.uomQuantity > 0 ? stock.uomQuantity.toString() : '1';
+    row.uomQtyController.text = stock.uomQuantity > 0 ? _formatQty(stock.uomQuantity) : '1';
     if (row.actualQtyController.text.isEmpty || row.actualQtyController.text == '0') {
       row.actualQtyController.text = '1';
     }
@@ -385,6 +385,19 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
     if (!_isGstBill) return _estimatedSubTotal;
     final gst = (_estimatedSubTotal * _selectedGstPercentage) / 100;
     return _estimatedSubTotal + gst;
+  }
+
+  String _formatQty(double val) {
+    if (val.truncateToDouble() == val) {
+      return val.toInt().toString();
+    }
+    final fixed = val.toStringAsFixed(2);
+    if (fixed.endsWith('.00')) {
+      return fixed.substring(0, fixed.length - 3);
+    } else if (fixed.endsWith('0')) {
+      return fixed.substring(0, fixed.length - 1);
+    }
+    return fixed;
   }
 
   void _showError(String message) {
@@ -1013,8 +1026,41 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                                     title: 'Select Item',
                                                     headerIcon: Icons.inventory_2_outlined,
                                                     items: items.map((it) {
+                                                      final matchingStocks = allAvailable
+                                                          .where((s) => s.itemId == it.id && (s.currentStock > 0 || s.uomQuantity > 0))
+                                                          .toList();
+                                                      final totalUomQty = matchingStocks.fold<double>(0.0, (sum, s) => sum + s.uomQuantity);
+                                                      final totalActualQty = matchingStocks.fold<double>(0.0, (sum, s) => sum + s.currentStock);
+                                                      final uomSymbol = (it.defaultUom?.symbol.isNotEmpty == true)
+                                                          ? it.defaultUom!.symbol
+                                                          : (matchingStocks.isNotEmpty ? matchingStocks.first.uomSymbol : '');
+                                                      final perSymbol = (it.defaultPer?.symbol.isNotEmpty == true)
+                                                          ? it.defaultPer!.symbol
+                                                          : (matchingStocks.isNotEmpty ? matchingStocks.first.perSymbol : '');
+
+                                                      String stockDisplay;
+                                                      if (totalUomQty > 0 || totalActualQty > 0) {
+                                                        if (uomSymbol.isNotEmpty && perSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: ${_formatQty(totalUomQty)} $uomSymbol • ${_formatQty(totalActualQty)} $perSymbol';
+                                                        } else if (uomSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: ${_formatQty(totalUomQty)} $uomSymbol';
+                                                        } else if (perSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: ${_formatQty(totalActualQty)} $perSymbol';
+                                                        } else {
+                                                          stockDisplay = 'Stock: ${_formatQty(totalActualQty)}';
+                                                        }
+                                                      } else {
+                                                        if (uomSymbol.isNotEmpty && perSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: 0 $uomSymbol • 0 $perSymbol';
+                                                        } else if (uomSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: 0 $uomSymbol';
+                                                        } else {
+                                                          stockDisplay = 'Stock: 0';
+                                                        }
+                                                      }
+
                                                       final tags = <String>[
-                                                        'Stock: ${it.currentStock.toStringAsFixed(it.currentStock.truncateToDouble() == it.currentStock ? 0 : 2)} ${it.defaultUom?.symbol ?? ""}',
+                                                        stockDisplay,
                                                         if (it.itemGroup?.name != null && it.itemGroup!.name.isNotEmpty) 'Group: ${it.itemGroup!.name}',
                                                         if (it.hsnCode.isNotEmpty) 'HSN: ${it.hsnCode}',
                                                       ];
@@ -1048,8 +1094,19 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                                     headerIcon: Icons.warehouse_outlined,
                                                     enabled: stocksForItem.isNotEmpty,
                                                     items: stocksForItem.map((stock) {
+                                                      String batchStockDisplay;
+                                                      if (stock.uomSymbol.isNotEmpty && stock.perSymbol.isNotEmpty) {
+                                                        batchStockDisplay = 'Stock: ${_formatQty(stock.uomQuantity)} ${stock.uomSymbol} • ${_formatQty(stock.currentStock)} ${stock.perSymbol}';
+                                                      } else if (stock.uomSymbol.isNotEmpty) {
+                                                        batchStockDisplay = 'Stock: ${_formatQty(stock.uomQuantity)} ${stock.uomSymbol}';
+                                                      } else if (stock.perSymbol.isNotEmpty) {
+                                                        batchStockDisplay = 'Stock: ${_formatQty(stock.currentStock)} ${stock.perSymbol}';
+                                                      } else {
+                                                        batchStockDisplay = 'Stock: ${_formatQty(stock.currentStock)}';
+                                                      }
+
                                                       final tags = <String>[
-                                                        'Stock: ${stock.currentStock} ${stock.uomSymbol}',
+                                                        batchStockDisplay,
                                                         if (stock.lotNo.isNotEmpty) 'Lot: ${stock.lotNo}',
                                                         if (stock.dcNo.isNotEmpty) 'DC: ${stock.dcNo}',
                                                       ];
@@ -1250,16 +1307,28 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                               ],
                                             ),
                                             if (row.godownStockId != null && row.maxAvailableStock > 0) ...[
-                                              Padding(
-                                                padding: const EdgeInsets.only(left: 34, top: 4),
-                                                child: Text(
-                                                  'Available in stock: ${row.maxAvailableStock}  ${row.lotNoController.text.isNotEmpty ? "• Lot: ${row.lotNoController.text}" : ""}',
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    color: Colors.blueGrey.shade600,
-                                                    fontStyle: FontStyle.italic,
-                                                  ),
-                                                ),
+                                              Builder(
+                                                builder: (context) {
+                                                  final matchedStock = allAvailable.where((s) => s.godownStockId == row.godownStockId).firstOrNull;
+                                                  final stockInfo = matchedStock != null
+                                                      ? (matchedStock.uomSymbol.isNotEmpty && matchedStock.perSymbol.isNotEmpty
+                                                          ? '${_formatQty(matchedStock.uomQuantity)} ${matchedStock.uomSymbol} • ${_formatQty(matchedStock.currentStock)} ${matchedStock.perSymbol}'
+                                                          : (matchedStock.perSymbol.isNotEmpty
+                                                              ? '${_formatQty(matchedStock.currentStock)} ${matchedStock.perSymbol}'
+                                                              : _formatQty(row.maxAvailableStock)))
+                                                      : _formatQty(row.maxAvailableStock);
+                                                  return Padding(
+                                                    padding: const EdgeInsets.only(left: 34, top: 4),
+                                                    child: Text(
+                                                      'Available in stock: $stockInfo${row.lotNoController.text.isNotEmpty ? " • Lot: ${row.lotNoController.text}" : ""}${matchedStock != null && matchedStock.dcNo.isNotEmpty ? " • DC: ${matchedStock.dcNo}" : ""}',
+                                                      style: TextStyle(
+                                                        fontSize: 11,
+                                                        color: Colors.blueGrey.shade600,
+                                                        fontStyle: FontStyle.italic,
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
                                               ),
                                             ],
                                           ],

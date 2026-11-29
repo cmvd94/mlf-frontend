@@ -404,10 +404,9 @@ class PurchaseOrderBillDialog extends StatelessWidget {
               _buildColHeader('Description of Goods', flex: 7, align: TextAlign.left),
               _buildColHeader('DC #', width: 55, align: TextAlign.center),
               _buildColHeader('Lot #', width: 55, align: TextAlign.center),
-              _buildColHeader('Actual Qty', width: 62, align: TextAlign.right),
-              _buildColHeader('Billed Qty', width: 62, align: TextAlign.right),
-              _buildColHeader('UOM', width: 44, align: TextAlign.center),
-              _buildColHeader('UOM Qty', width: 58, align: TextAlign.right),
+              _buildColHeader('UOM', width: 48, align: TextAlign.center),
+              _buildColHeader('UOM Qty', width: 60, align: TextAlign.right),
+              _buildColHeader('Order Qty', width: 70, align: TextAlign.right),
               _buildColHeader('Rate (₹)', width: 62, align: TextAlign.right),
               _buildColHeader('per', width: 36, align: TextAlign.center),
               _buildColHeader('Amount (₹)', width: 78, align: TextAlign.right, isLast: true),
@@ -450,10 +449,9 @@ class PurchaseOrderBillDialog extends StatelessWidget {
                 ),
                 _buildCell(item.dcNo.isNotEmpty ? item.dcNo : '-', width: 55, align: TextAlign.center),
                 _buildCell(item.lotNo.isNotEmpty ? item.lotNo : '-', width: 55, align: TextAlign.center),
-                _buildCell(item.actualQuantity.toStringAsFixed(2), width: 62, align: TextAlign.right),
-                _buildCell(item.billedQuantity.toStringAsFixed(2), width: 62, align: TextAlign.right, isBold: true),
-                _buildCell(item.uomSymbol.isNotEmpty ? item.uomSymbol : '-', width: 44, align: TextAlign.center),
-                _buildCell(item.uomQuantity.toStringAsFixed(2), width: 58, align: TextAlign.right),
+                _buildCell(item.uomSymbol.isNotEmpty ? item.uomSymbol : '-', width: 48, align: TextAlign.center),
+                _buildCell(item.uomQuantity.toStringAsFixed(2), width: 60, align: TextAlign.right),
+                _buildCell((item.billedQuantity > 0 ? item.billedQuantity : item.actualQuantity).toStringAsFixed(2), width: 70, align: TextAlign.right, isBold: true),
                 _buildCell(item.rate.toStringAsFixed(2), width: 62, align: TextAlign.right),
                 _buildCell(item.perSymbol.isNotEmpty ? item.perSymbol : 'kg', width: 36, align: TextAlign.center),
                 _buildCell(item.amount.toStringAsFixed(2), width: 78, align: TextAlign.right, isBold: true, isLast: true),
@@ -786,10 +784,9 @@ class PurchaseOrderBillDialog extends StatelessWidget {
           _buildEmptyCol(flex: 7),
           _buildEmptyCol(width: 55),
           _buildEmptyCol(width: 55),
-          _buildEmptyCol(width: 62),
-          _buildEmptyCol(width: 62),
-          _buildEmptyCol(width: 44),
-          _buildEmptyCol(width: 58),
+          _buildEmptyCol(width: 48),
+          _buildEmptyCol(width: 60),
+          _buildEmptyCol(width: 70),
           _buildEmptyCol(width: 62),
           _buildEmptyCol(width: 36),
           _buildEmptyCol(width: 78, isLast: true),
@@ -837,10 +834,9 @@ class PurchaseOrderBillDialog extends StatelessWidget {
           </td>
           <td style="text-align: center; border-right: 1px solid #000; padding: 4px;">${it.dcNo.isNotEmpty ? it.dcNo : '-'}</td>
           <td style="text-align: center; border-right: 1px solid #000; padding: 4px;">${it.lotNo.isNotEmpty ? it.lotNo : '-'}</td>
-          <td style="text-align: right; border-right: 1px solid #000; padding: 4px;">${it.actualQuantity.toStringAsFixed(2)}</td>
-          <td style="text-align: right; border-right: 1px solid #000; padding: 4px; font-weight: bold;">${it.billedQuantity.toStringAsFixed(2)}</td>
           <td style="text-align: center; border-right: 1px solid #000; padding: 4px;">${it.uomSymbol.isNotEmpty ? it.uomSymbol : '-'}</td>
           <td style="text-align: right; border-right: 1px solid #000; padding: 4px;">${it.uomQuantity.toStringAsFixed(2)}</td>
+          <td style="text-align: right; border-right: 1px solid #000; padding: 4px; font-weight: bold;">${(it.billedQuantity > 0 ? it.billedQuantity : it.actualQuantity).toStringAsFixed(2)}</td>
           <td style="text-align: right; border-right: 1px solid #000; padding: 4px;">${it.rate.toStringAsFixed(2)}</td>
           <td style="text-align: center; border-right: 1px solid #000; padding: 4px;">${it.perSymbol.isNotEmpty ? it.perSymbol : 'kg'}</td>
           <td style="text-align: right; padding: 4px; font-weight: bold;">${it.amount.toStringAsFixed(2)}</td>
@@ -916,10 +912,9 @@ class PurchaseOrderBillDialog extends StatelessWidget {
             <th>Description of Goods</th>
             <th style="width: 55px;">DC #</th>
             <th style="width: 55px;">Lot #</th>
-            <th style="width: 60px;">Actual Qty</th>
-            <th style="width: 60px;">Billed Qty</th>
-            <th style="width: 44px;">UOM</th>
+            <th style="width: 48px;">UOM</th>
             <th style="width: 55px;">UOM Qty</th>
+            <th style="width: 70px;">Order Qty</th>
             <th style="width: 60px;">Rate (₹)</th>
             <th style="width: 36px;">per</th>
             <th style="width: 75px;">Amount (₹)</th>
@@ -929,7 +924,6 @@ class PurchaseOrderBillDialog extends StatelessWidget {
           $rowsHtml
           <tr class="fill-row" style="height: 100%;">
             <td style="border-right: 1px solid #000;">&nbsp;</td>
-            <td style="border-right: 1px solid #000;"></td>
             <td style="border-right: 1px solid #000;"></td>
             <td style="border-right: 1px solid #000;"></td>
             <td style="border-right: 1px solid #000;"></td>

@@ -84,6 +84,7 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
   late DateTime _selectedDate;
   String? _selectedSalesTypeId;
   String? _selectedPartyId;
+  String? _selectedCompanyGodownId;
   late final TextEditingController _invoiceNoController;
   late final TextEditingController _dcNoController;
 
@@ -110,6 +111,7 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
     _selectedDate = DateTime(initialDate.year, initialDate.month, initialDate.day);
     _selectedSalesTypeId = p?.salesTypeId.isNotEmpty ?? false ? p?.salesTypeId : null;
     _selectedPartyId = p?.partyId.isNotEmpty ?? false ? p?.partyId : null;
+    _selectedCompanyGodownId = (p?.companyGodownId.isNotEmpty ?? false) ? p?.companyGodownId : null;
     _invoiceNoController = TextEditingController(text: p?.invoiceNo ?? '');
     _dcNoController = TextEditingController(text: p?.dcNo ?? '');
     _notesController = TextEditingController(text: p?.notes.isNotEmpty ?? false ? p!.notes : (p?.narration ?? ''));
@@ -153,13 +155,24 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
     await Future.wait([
       _inventoryController.fetchMasters(),
       _piController.fetchAvailableStocks(
+        godownId: _selectedCompanyGodownId,
         proformaInvoiceId: widget.proformaInvoiceToEdit?.id,
       ),
     ]);
 
-    if (mounted && _selectedSalesTypeId == null && _inventoryController.salesTypes.isNotEmpty) {
+    if (mounted) {
       setState(() {
-        _selectedSalesTypeId = _inventoryController.salesTypes.first.id;
+        if (_selectedSalesTypeId == null && _inventoryController.salesTypes.isNotEmpty) {
+          _selectedSalesTypeId = _inventoryController.salesTypes.first.id;
+        }
+        if (_selectedCompanyGodownId == null) {
+          final companyGodowns = _inventoryController.godowns
+              .where((g) => g.type == 'COMPANY_GODOWN' && g.isActive)
+              .toList();
+          if (companyGodowns.isNotEmpty) {
+            _selectedCompanyGodownId = companyGodowns.first.id;
+          }
+        }
       });
     }
   }
@@ -192,20 +205,48 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
     });
   }
 
-  void _onStockSelected(int index, AvailableStockEntity stock) {
+  void _onItemChanged(int index, String? itemId) {
     final row = _rows[index];
     setState(() {
-      row.godownStockId = stock.godownStockId;
-      row.itemId = stock.itemId;
-      row.godownId = stock.godownId;
-      row.uomId = stock.uomId;
-      row.perId = stock.perId;
-      row.maxAvailableStock = stock.currentStock;
-      row.lotNoController.text = stock.lotNo;
-      row.rateController.text = stock.rate.toStringAsFixed(2);
-      if (row.actualQtyController.text.isEmpty || row.actualQtyController.text == '0') {
-        row.actualQtyController.text = '1';
-        row.billedQtyController.text = '1';
+      row.itemId = itemId;
+      row.godownStockId = null;
+      row.godownId = _selectedCompanyGodownId;
+      if (itemId != null) {
+        final item = _inventoryController.items.where((it) => it.id == itemId).firstOrNull;
+        if (item != null) {
+          row.uomId = item.defaultUomId.isNotEmpty ? item.defaultUomId : _inventoryController.uoms.firstOrNull?.id;
+          row.perId = item.defaultPerId.isNotEmpty ? item.defaultPerId : _inventoryController.perUnits.firstOrNull?.id;
+          row.hsnCode = item.hsnCode;
+          if (item.standardRate > 0 && (row.rateController.text.isEmpty || row.rateController.text == '0')) {
+            row.rateController.text = item.standardRate.toStringAsFixed(2);
+          }
+          if (row.actualQtyController.text.isEmpty || row.actualQtyController.text == '0') {
+            row.actualQtyController.text = '1';
+            row.billedQtyController.text = '1';
+          }
+        }
+      }
+    });
+  }
+
+  void _onStockSelected(int index, AvailableStockEntity? stock) {
+    final row = _rows[index];
+    setState(() {
+      if (stock != null) {
+        row.godownStockId = stock.godownStockId;
+        row.itemId = stock.itemId;
+        row.godownId = stock.godownId.isNotEmpty ? stock.godownId : _selectedCompanyGodownId;
+        row.uomId = stock.uomId;
+        row.perId = stock.perId;
+        row.maxAvailableStock = stock.currentStock;
+        row.lotNoController.text = stock.lotNo;
+        row.rateController.text = stock.rate.toStringAsFixed(2);
+        if (row.actualQtyController.text.isEmpty || row.actualQtyController.text == '0') {
+          row.actualQtyController.text = '1';
+          row.billedQtyController.text = '1';
+        }
+      } else {
+        row.godownStockId = null;
       }
     });
   }
@@ -257,8 +298,8 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
     final List<ProformaInvoiceItemInput> itemInputs = [];
     for (int i = 0; i < _rows.length; i++) {
       final r = _rows[i];
-      if ((r.godownStockId == null || r.godownStockId!.isEmpty) && (r.itemId == null || r.itemId!.isEmpty)) {
-        setState(() => _formErrorMessage = 'Row ${i + 1}: Select an Item or Stock Batch');
+      if (r.itemId == null || r.itemId!.isEmpty) {
+        setState(() => _formErrorMessage = 'Row ${i + 1}: Item is required');
         return;
       }
       if (r.actualQuantity <= 0) {
@@ -273,16 +314,17 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
       itemInputs.add(ProformaInvoiceItemInput(
         godownStockId: r.godownStockId,
         itemId: r.itemId,
-        godownId: r.godownId,
+        godownId: (r.godownId != null && r.godownId!.isNotEmpty) ? r.godownId : _selectedCompanyGodownId,
+        companyGodownId: _selectedCompanyGodownId,
         dcNo: _dcNoController.text.trim(),
         lotNo: r.lotNoController.text.trim(),
         hsnCode: r.hsnCode,
-        uomId: r.uomId,
+        uomId: r.uomId ?? _inventoryController.uoms.firstOrNull?.id,
         uomQuantity: r.uomQuantity,
         actualQuantity: r.actualQuantity,
         billedQuantity: r.billedQuantity,
         rate: r.rate,
-        perId: r.perId,
+        perId: r.perId ?? _inventoryController.perUnits.firstOrNull?.id,
       ));
     }
 
@@ -295,6 +337,7 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
         partyId: _selectedPartyId,
         invoiceNo: _invoiceNoController.text.trim(),
         dcNo: _dcNoController.text.trim(),
+        companyGodownId: _selectedCompanyGodownId,
         items: itemInputs,
         isGstBill: _isGstBill,
         gstPercentage: _selectedGstPercentage,
@@ -308,6 +351,7 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
         partyId: _selectedPartyId!,
         invoiceNo: _invoiceNoController.text.trim(),
         dcNo: _dcNoController.text.trim(),
+        companyGodownId: _selectedCompanyGodownId,
         items: itemInputs,
         isGstBill: _isGstBill,
         gstPercentage: _selectedGstPercentage,
@@ -404,31 +448,37 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.blue.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
+        Expanded(
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.description_outlined, color: Colors.blue, size: 22),
               ),
-              child: const Icon(Icons.description_outlined, color: Colors.blue, size: 22),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _isEditMode ? 'Edit Proforma Invoice (${widget.proformaInvoiceToEdit!.proformaInvoiceNumber})' : 'New Proforma Invoice Entry (PI)',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isEditMode ? 'Edit Proforma Invoice (${widget.proformaInvoiceToEdit!.proformaInvoiceNumber})' : 'New Proforma Invoice Entry (PI)',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const Text(
+                      'Quotation & proforma billing without stock deduction',
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                const Text(
-                  'Quotation & proforma billing without stock deduction',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
         Row(
           children: [
@@ -464,6 +514,10 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
               label: s.name,
               subtitle: s.code.isNotEmpty ? s.code : null,
             ))
+        .toList();
+
+    final companyGodowns = _inventoryController.godowns
+        .where((g) => g.type == 'COMPANY_GODOWN' && g.isActive)
         .toList();
 
     return Card(
@@ -506,6 +560,31 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
+              ),
+            ),
+
+            // Company Godown
+            SizedBox(
+              width: isMobile ? double.infinity : 220,
+              child: AppPopupSelectField<String>(
+                labelText: 'Company Godown *',
+                hintText: 'Select Company Godown',
+                prefixIcon: const Icon(Icons.warehouse_outlined, size: 20),
+                value: _selectedCompanyGodownId,
+                items: companyGodowns
+                    .map((g) => AppPopupOption<String>(
+                          value: g.id,
+                          label: g.name,
+                          subtitle: g.godownId.isNotEmpty ? 'Code: ${g.godownId}' : null,
+                        ))
+                    .toList(),
+                onChanged: (val) {
+                  setState(() => _selectedCompanyGodownId = val);
+                  if (val != null) {
+                    _piController.fetchAvailableStocks(godownId: val);
+                  }
+                },
+                validator: (val) => val == null || val.isEmpty ? 'Company Godown is required' : null,
               ),
             ),
 
@@ -611,9 +690,36 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
         .map((i) => AppPopupOption<String>(
               value: i.id,
               label: i.name,
-              subtitle: i.itemCode,
+              subtitle: i.itemCode.isNotEmpty ? 'Code: ${i.itemCode}' : null,
             ))
         .toList();
+
+    final uomOptions = _inventoryController.uoms
+        .where((u) => u.isActive)
+        .map((u) => AppPopupOption<String>(
+              value: u.id,
+              label: u.name,
+              subtitle: u.symbol,
+            ))
+        .toList();
+
+    final perUnitOptions = _inventoryController.perUnits
+        .where((p) => p.isActive)
+        .map((p) => AppPopupOption<String>(
+              value: p.id,
+              label: p.name,
+              subtitle: p.symbol,
+            ))
+        .toList();
+
+    double multiplier = 1.0;
+    if (row.perId != null && row.perId!.isNotEmpty) {
+      final per = _inventoryController.perUnits.where((p) => p.id == row.perId).firstOrNull;
+      if (per != null && per.multiplier > 0) {
+        multiplier = per.multiplier.toDouble();
+      }
+    }
+    final lineAmount = (row.billedQuantity * row.rate) / multiplier;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -646,52 +752,39 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
                   ),
                 ),
 
-                // Select from available stock batches OR master item
+                // Master Item Selector (Any active item)
                 SizedBox(
-                  width: isMobile ? double.infinity : 280,
-                  child: AppPopupSelectField<AvailableStockEntity>(
-                    labelText: 'Available Stock Batch',
-                    hintText: 'Select from Godown Stock',
-                    prefixIcon: const Icon(Icons.inventory_2_outlined, size: 20),
-                    value: _piController.availableStocks.where((s) => s.godownStockId == row.godownStockId).firstOrNull,
-                    items: stockItems,
-                    onChanged: (stock) {
-                      if (stock != null) {
-                        _onStockSelected(index, stock);
-                      }
-                    },
+                  width: isMobile ? double.infinity : 220,
+                  child: AppPopupSelectField<String>(
+                    key: ValueKey('pi_item_${index}_${row.itemId}'),
+                    labelText: 'Item *',
+                    hintText: 'Select Item',
+                    title: 'Select Item',
+                    prefixIcon: const Icon(Icons.style_outlined, size: 20),
+                    value: row.itemId,
+                    items: itemMasters,
+                    onChanged: (itId) => _onItemChanged(index, itId),
+                    validator: (val) => val == null || val.isEmpty ? 'Item is required' : null,
                   ),
                 ),
 
-                // Or fallback item master
-                if (row.godownStockId == null)
-                  SizedBox(
-                    width: isMobile ? double.infinity : 200,
-                    child: AppPopupSelectField<String>(
-                      labelText: 'Master Item',
-                      hintText: 'Select Item',
-                      prefixIcon: const Icon(Icons.style_outlined, size: 20),
-                      value: row.itemId,
-                      items: itemMasters,
-                      onChanged: (itId) {
-                        setState(() {
-                          row.itemId = itId;
-                          final it = _inventoryController.items.where((i) => i.id == itId).firstOrNull;
-                          if (it != null) {
-                            row.uomId = it.defaultUomId;
-                            row.perId = it.defaultPerId;
-                            if (it.standardRate > 0) {
-                              row.rateController.text = it.standardRate.toStringAsFixed(2);
-                            }
-                          }
-                        });
-                      },
-                    ),
+                // Optional Stock Batch Selector
+                SizedBox(
+                  width: isMobile ? double.infinity : 220,
+                  child: AppPopupSelectField<AvailableStockEntity>(
+                    key: ValueKey('pi_stock_${index}_${row.godownStockId}'),
+                    labelText: 'Stock Batch (Optional)',
+                    hintText: 'Select Stock Batch',
+                    prefixIcon: const Icon(Icons.inventory_2_outlined, size: 20),
+                    value: _piController.availableStocks.where((s) => s.godownStockId == row.godownStockId).firstOrNull,
+                    items: stockItems,
+                    onChanged: (stock) => _onStockSelected(index, stock),
                   ),
+                ),
 
                 // Lot No
                 SizedBox(
-                  width: 110,
+                  width: 100,
                   child: TextFormField(
                     controller: row.lotNoController,
                     decoration: const InputDecoration(
@@ -704,7 +797,7 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
 
                 // Actual Qty
                 SizedBox(
-                  width: 100,
+                  width: 95,
                   child: TextFormField(
                     controller: row.actualQtyController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -719,12 +812,13 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
                       }
                       setState(() {});
                     },
+                    validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
                   ),
                 ),
 
                 // Billed Qty
                 SizedBox(
-                  width: 100,
+                  width: 95,
                   child: TextFormField(
                     controller: row.billedQtyController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -733,12 +827,28 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
                       border: OutlineInputBorder(),
                       contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                     ),
+                    validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
+                  ),
+                ),
+
+                // UOM Dropdown
+                SizedBox(
+                  width: isMobile ? double.infinity : 120,
+                  child: AppPopupSelectField<String>(
+                    key: ValueKey('pi_uom_${index}_${row.uomId}'),
+                    value: row.uomId,
+                    labelText: 'UOM *',
+                    hintText: 'Select UOM',
+                    title: 'Select Unit of Measure',
+                    items: uomOptions,
+                    onChanged: (val) => setState(() => row.uomId = val),
+                    validator: (val) => val == null || val.isEmpty ? 'Required' : null,
                   ),
                 ),
 
                 // Rate
                 SizedBox(
-                  width: 100,
+                  width: 95,
                   child: TextFormField(
                     controller: row.rateController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -747,6 +857,22 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
                       border: OutlineInputBorder(),
                       contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                     ),
+                    validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
+                  ),
+                ),
+
+                // Per Unit Dropdown
+                SizedBox(
+                  width: isMobile ? double.infinity : 110,
+                  child: AppPopupSelectField<String>(
+                    key: ValueKey('pi_per_${index}_${row.perId}'),
+                    value: row.perId,
+                    labelText: 'Per *',
+                    hintText: 'Select Per',
+                    title: 'Select Per Unit',
+                    items: perUnitOptions,
+                    onChanged: (val) => setState(() => row.perId = val),
+                    validator: (val) => val == null || val.isEmpty ? 'Required' : null,
                   ),
                 ),
 
@@ -758,7 +884,7 @@ class _ProformaInvoiceEntryDialogState extends State<ProformaInvoiceEntryDialog>
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    '₹ ${((row.billedQuantity * row.rate)).toStringAsFixed(2)}',
+                    '₹ ${lineAmount.toStringAsFixed(2)}',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
                 ),

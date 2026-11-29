@@ -25,7 +25,91 @@ import 'package:mlf_frontend/features/debit_note/domain/entities/debit_note_enti
 import 'package:mlf_frontend/features/debit_note/presentation/widgets/debit_note_bill_dialog.dart';
 import 'package:mlf_frontend/features/credit_note/domain/entities/credit_note_entity.dart';
 import 'package:mlf_frontend/features/credit_note/presentation/widgets/credit_note_bill_dialog.dart';
+import 'package:mlf_frontend/core/di/service_locator.dart';
+import 'package:mlf_frontend/features/proforma_invoice/domain/repositories/proforma_invoice_repository.dart';
+import 'package:mlf_frontend/features/proforma_invoice/presentation/controllers/proforma_invoice_controller.dart';
+import 'package:mlf_frontend/features/proforma_invoice/presentation/widgets/proforma_invoice_entry_dialog.dart';
+import 'package:mlf_frontend/features/stock_transfer/domain/entities/available_stock_entity.dart';
 import 'mocks/mock_inventory_purchase.dart';
+
+class MockProformaInvoiceRepository implements ProformaInvoiceRepository {
+  List<ProformaInvoiceEntity> proformaInvoices = [];
+
+  @override
+  Future<({List<ProformaInvoiceEntity> proformaInvoices, int totalCount, int totalPages, int currentPage})> getProformaInvoices({
+    int page = 1,
+    int limit = 20,
+    String? search,
+    String? partyId,
+    String? salesTypeId,
+    String? godownId,
+    String? fromDate,
+    String? toDate,
+  }) async {
+    return (proformaInvoices: proformaInvoices, totalCount: proformaInvoices.length, totalPages: 1, currentPage: 1);
+  }
+
+  @override
+  Future<ProformaInvoiceEntity> getProformaInvoiceById(String id) async => proformaInvoices.first;
+
+  @override
+  Future<ProformaInvoiceEntity> createProformaInvoice({
+    required DateTime date,
+    required String salesTypeId,
+    required String partyId,
+    String? invoiceNo,
+    String? dcNo,
+    String? companyGodownId,
+    required List<ProformaInvoiceItemInput> items,
+    bool isGstBill = false,
+    double gstPercentage = 0.0,
+    String? notes,
+    String? narration,
+  }) async {
+    final pi = ProformaInvoiceEntity(
+      id: 'pi_new',
+      proformaInvoiceNumber: 'PI_0001',
+      date: date,
+      salesTypeId: salesTypeId,
+      partyId: partyId,
+      partyName: 'Test Party',
+      companyGodownId: companyGodownId ?? '',
+      items: [],
+      subTotal: 0,
+      isGstBill: isGstBill,
+      totalAmount: 0,
+    );
+    proformaInvoices.add(pi);
+    return pi;
+  }
+
+  @override
+  Future<ProformaInvoiceEntity> updateProformaInvoice(
+    String id, {
+    DateTime? date,
+    String? salesTypeId,
+    String? partyId,
+    String? invoiceNo,
+    String? dcNo,
+    String? companyGodownId,
+    List<ProformaInvoiceItemInput>? items,
+    bool? isGstBill,
+    double? gstPercentage,
+    String? notes,
+    String? narration,
+  }) async => proformaInvoices.first;
+
+  @override
+  Future<void> deleteProformaInvoice(String id) async {}
+
+  @override
+  Future<List<AvailableStockEntity>> getAvailableStocks({
+    String? godownId,
+    String? itemId,
+    String? search,
+    String? proformaInvoiceId,
+  }) async => [];
+}
 
 class MockPurchaseOrderRepository implements PurchaseOrderRepository {
   List<PurchaseOrderEntity> purchaseOrders = [];
@@ -281,6 +365,22 @@ void main() {
       expect(find.text('Avinashi Road, Tirupur'), findsOneWidget);
       expect(find.text('For M L FABRIC'), findsOneWidget);
       expect(find.text('Authorised Signatory'), findsOneWidget);
+
+      // Verify PO bill format: UOM, UOM Qty, and Order Qty column headers
+      expect(find.text('UOM'), findsOneWidget);
+      expect(find.text('UOM Qty'), findsOneWidget);
+      expect(find.text('Order Qty'), findsOneWidget);
+      expect(find.text('Actual Qty'), findsNothing);
+      expect(find.text('Billed Qty'), findsNothing);
+
+      // Verify HTML / PDF generation puts Order Qty after UOM
+      final html = PurchaseOrderBillDialog.generateHtmlBill(testGstPO);
+      expect(html.contains('>UOM</th>'), isTrue);
+      expect(html.contains('>UOM Qty</th>'), isTrue);
+      expect(html.contains('>Order Qty</th>'), isTrue);
+      expect(html.indexOf('>UOM</th>') < html.indexOf('>Order Qty</th>'), isTrue);
+      expect(html.contains('Actual Qty'), isFalse);
+      expect(html.contains('Billed Qty'), isFalse);
     });
 
     testWidgets('PurchaseOrderBillDialog hides seller, buyer address, and company name when isGstBill is false', (tester) async {
@@ -325,6 +425,7 @@ void main() {
       expect(find.byTooltip('Print Purchase Order'), findsOneWidget);
       expect(find.text('UOM'), findsOneWidget);
       expect(find.text('UOM Qty'), findsOneWidget);
+      expect(find.text('Order Qty'), findsOneWidget);
       expect(find.text('Godown'), findsNothing);
     });
 
@@ -353,6 +454,33 @@ void main() {
       expect(find.text('UOM *'), findsOneWidget);
       expect(find.text('UOM Qty *'), findsOneWidget);
       expect(find.text('Godown *'), findsNothing);
+    });
+
+    testWidgets('ProformaInvoiceEntryDialog allows selecting any Item from master with Company Godown and UOM', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 900));
+
+      final mockInvRepo = MockInventoryRepository();
+      final invController = InventoryController(repository: mockInvRepo);
+      final mockPIRepo = MockProformaInvoiceRepository();
+      final piController = ProformaInvoiceController(repository: mockPIRepo);
+
+      ServiceLocator.instance.register<InventoryController>(invController);
+      ServiceLocator.instance.register<ProformaInvoiceController>(piController);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: ProformaInvoiceEntryDialog(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Company Godown *'), findsOneWidget);
+      expect(find.text('Item *'), findsOneWidget);
+      expect(find.text('Stock Batch (Optional)'), findsOneWidget);
+      expect(find.text('UOM *'), findsOneWidget);
+      expect(find.text('Per *'), findsOneWidget);
     });
 
     testWidgets('ProformaInvoiceBillDialog respects GST vs Non-GST rules and displays PI No and Dated side-by-side', (tester) async {
