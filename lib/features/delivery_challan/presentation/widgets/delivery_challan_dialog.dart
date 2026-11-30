@@ -1077,7 +1077,7 @@ class DeliveryChallanDialog extends StatelessWidget {
       width: 35%;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-end;
       text-align: left;
       min-height: 48px;
     }
