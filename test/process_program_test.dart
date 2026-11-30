@@ -337,6 +337,10 @@ void main() {
       expect(mockRepo.lastFetchedType, 'DELIVERY_CHALLAN');
       expect(find.text('DC_0010'), findsOneWidget);
       expect(find.text('KP_0020'), findsNothing);
+      // In Delivery Challan, Type column is not required
+      expect(find.text('Type'), findsNothing);
+      expect(find.text('Consignor (From)'), findsOneWidget);
+      expect(find.text('Total Qty'), findsOneWidget);
 
       // Tap Knitting Program tab
       await tester.tap(find.text('Knitting Program').first);
@@ -347,6 +351,11 @@ void main() {
       expect(mockRepo.lastFetchedType, 'KNITTING_PROGRAM');
       expect(find.text('KP_0020'), findsOneWidget);
       expect(find.text('DC_0010'), findsNothing);
+      // In Knitting Program, Type, From, Total Qty are not required
+      expect(find.text('Type'), findsNothing);
+      expect(find.text('From'), findsNothing);
+      expect(find.text('Total Qty'), findsNothing);
+      expect(find.text('Knitter / Unit'), findsOneWidget);
     });
 
     test('ProcessProgramDialog generates HTML title and layout based on program type', () {

@@ -535,11 +535,12 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
                       ),
                     ),
                     const DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold))),
-                    const DataColumn(label: Text('Type', style: TextStyle(fontWeight: FontWeight.bold))),
-                    DataColumn(label: Text(isKnitting ? 'From' : 'Consignor (From)', style: const TextStyle(fontWeight: FontWeight.bold))),
+                    if (!isKnitting)
+                      const DataColumn(label: Text('Consignor (From)', style: TextStyle(fontWeight: FontWeight.bold))),
                     DataColumn(label: Text(isKnitting ? 'Knitter / Unit' : 'Consignee (To)', style: const TextStyle(fontWeight: FontWeight.bold))),
                     const DataColumn(label: Text('Items', style: TextStyle(fontWeight: FontWeight.bold))),
-                    const DataColumn(label: Text('Total Qty', style: TextStyle(fontWeight: FontWeight.bold))),
+                    if (!isKnitting)
+                      const DataColumn(label: Text('Total Qty', style: TextStyle(fontWeight: FontWeight.bold))),
                     const DataColumn(label: Text('Tax Mode', style: TextStyle(fontWeight: FontWeight.bold))),
                     const DataColumn(label: Text('Origin', style: TextStyle(fontWeight: FontWeight.bold))),
                     const DataColumn(label: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -579,38 +580,18 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
                           ),
                         ),
                         DataCell(Text(dateStr, style: const TextStyle(fontSize: 13))),
-                        DataCell(
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: dc.type == ProcessProgramType.knittingProgram
-                                  ? Colors.indigo.withValues(alpha: 0.12)
-                                  : Colors.teal.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              dc.type.label,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: dc.type == ProcessProgramType.knittingProgram
-                                    ? Colors.indigo.shade800
-                                    : Colors.teal.shade800,
-                              ),
+                        if (!isKnitting)
+                          DataCell(
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(dc.consignor.name.isNotEmpty ? dc.consignor.name : '-', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                if (dc.consignor.state.isNotEmpty)
+                                  Text(dc.consignor.state, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                              ],
                             ),
                           ),
-                        ),
-                        DataCell(
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(dc.consignor.name.isNotEmpty ? dc.consignor.name : '-', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                              if (dc.consignor.state.isNotEmpty)
-                                Text(dc.consignor.state, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                            ],
-                          ),
-                        ),
                         DataCell(
                           Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -625,9 +606,10 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
                         DataCell(
                           Text(itemsSummary, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
                         ),
-                        DataCell(
-                          Text(totalQtyFormatted, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        ),
+                        if (!isKnitting)
+                          DataCell(
+                            Text(totalQtyFormatted, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          ),
                         DataCell(
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
