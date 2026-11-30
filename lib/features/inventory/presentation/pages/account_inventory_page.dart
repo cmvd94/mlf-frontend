@@ -10,6 +10,7 @@ import '../widgets/item_group_form_dialog.dart';
 import '../widgets/uom_form_dialog.dart';
 import '../widgets/per_unit_form_dialog.dart';
 import '../widgets/item_form_dialog.dart';
+import '../widgets/hsn_code_form_dialog.dart';
 
 class AccountInventoryPage extends StatefulWidget {
   final InventoryController controller;
@@ -31,6 +32,7 @@ class _AccountInventoryPageState extends State<AccountInventoryPage> {
     {'title': 'Items', 'icon': Icons.inventory_2},
     {'title': 'Units (UOM)', 'icon': Icons.straighten},
     {'title': 'Per Units', 'icon': Icons.calculate},
+    {'title': 'HSN Codes', 'icon': Icons.tag},
   ];
 
   @override
@@ -108,62 +110,116 @@ class _AccountInventoryPageState extends State<AccountInventoryPage> {
           builder: (_) => PerUnitFormDialog(controller: widget.controller),
         );
         break;
+      case 7:
+        showDialog(
+          context: context,
+          builder: (_) => HsnCodeFormDialog(controller: widget.controller),
+        );
+        break;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
         final ctrl = widget.controller;
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(isMobile ? 12 : 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Page Header
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.account_balance_wallet, color: AppColors.primary, size: 28),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              if (isMobile)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        Text(
-                          'Account & Inventory Info',
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(Icons.account_balance_wallet, color: AppColors.primary, size: 24),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Manage dynamic masters: Parties, Purchase Types, Items, Units & Per unit conventions',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Account & Inventory',
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                'Manage dynamic masters',
+                                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                  ElevatedButton.icon(
-                    icon: const Icon(Icons.add, size: 18),
-                    label: Text('Add ${_tabs[ctrl.selectedSubTab]['title']}'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text('Add ${_tabs[ctrl.selectedSubTab]['title']}'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      ),
+                      onPressed: _openCreateDialog,
                     ),
-                    onPressed: _openCreateDialog,
-                  ),
-                ],
-              ),
+                  ],
+                )
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.account_balance_wallet, color: AppColors.primary, size: 28),
+                    ),
+                    const SizedBox(width: 14),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Account & Inventory Info',
+                            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Manage dynamic masters: Parties, Purchase Types, Items, Units & Per unit conventions',
+                            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text('Add ${_tabs[ctrl.selectedSubTab]['title']}'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      ),
+                      onPressed: _openCreateDialog,
+                    ),
+                  ],
+                ),
               const SizedBox(height: 20),
 
               // Sub-Tabs navigation pills
@@ -296,6 +352,8 @@ class _AccountInventoryPageState extends State<AccountInventoryPage> {
         return _buildUomTable(ctrl);
       case 6:
         return _buildPerUnitTable(ctrl);
+      case 7:
+        return _buildHsnCodeTable(ctrl);
       default:
         return const SizedBox.shrink();
     }
@@ -583,6 +641,7 @@ class _AccountInventoryPageState extends State<AccountInventoryPage> {
           columns: const [
             DataColumn(label: Text('Item Code', style: TextStyle(fontWeight: FontWeight.bold))),
             DataColumn(label: Text('Item Name', style: TextStyle(fontWeight: FontWeight.bold))),
+            DataColumn(label: Text('HSN/SAC', style: TextStyle(fontWeight: FontWeight.bold))),
             DataColumn(label: Text('Group', style: TextStyle(fontWeight: FontWeight.bold))),
             DataColumn(label: Text('Default UOM', style: TextStyle(fontWeight: FontWeight.bold))),
             DataColumn(label: Text('Default Per', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -596,6 +655,7 @@ class _AccountInventoryPageState extends State<AccountInventoryPage> {
               cells: [
                 DataCell(Text(item.itemCode, style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w600))),
                 DataCell(Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold))),
+                DataCell(Text(item.hsnCode.isNotEmpty ? item.hsnCode : '-', style: const TextStyle(fontFamily: 'monospace'))),
                 DataCell(Text(item.itemGroup?.name ?? '-')),
                 DataCell(Text(item.defaultUom?.symbol ?? item.defaultUom?.name ?? '-')),
                 DataCell(Text(item.defaultPer?.name ?? item.defaultPer?.symbol ?? '-')),
@@ -780,6 +840,72 @@ class _AccountInventoryPageState extends State<AccountInventoryPage> {
                           );
                           if (confirm == true) {
                             await _safeDelete(context, 'Per Unit "${p.name}"', () => ctrl.deletePerUnit(p.id));
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  // HSN Codes Table
+  Widget _buildHsnCodeTable(InventoryController ctrl) {
+    if (ctrl.hsnCodes.isEmpty) {
+      return _buildEmptyState('No HSN codes found. Click "+ Add HSN Codes" to create one.');
+    }
+
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          columns: const [
+            DataColumn(label: Text('HSN / SAC Code', style: TextStyle(fontWeight: FontWeight.bold))),
+            DataColumn(label: Text('Description', style: TextStyle(fontWeight: FontWeight.bold))),
+            DataColumn(label: Text('GST Rate (%)', style: TextStyle(fontWeight: FontWeight.bold))),
+            DataColumn(label: Text('Status', style: TextStyle(fontWeight: FontWeight.bold))),
+            DataColumn(label: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
+          ],
+          rows: ctrl.hsnCodes.map((h) {
+            return DataRow(
+              cells: [
+                DataCell(Text(h.hsnCode, style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: 'monospace'))),
+                DataCell(Text(h.description.isEmpty ? '-' : h.description)),
+                DataCell(Text('${h.gstRate.toStringAsFixed(1)}%')),
+                DataCell(_buildStatusChip(h.isActive)),
+                DataCell(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit, size: 18, color: AppColors.primary),
+                        tooltip: 'Edit',
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) => HsnCodeFormDialog(controller: ctrl, hsnCode: h),
+                          );
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 18, color: AppColors.error),
+                        tooltip: 'Delete',
+                        onPressed: () async {
+                          final confirm = await showDialog<bool>(
+                            context: context,
+                            builder: (_) => ConfirmDeleteDialog(
+                              title: 'Delete HSN Code',
+                              content: 'Are you sure you want to delete HSN Code "${h.hsnCode}"?',
+                            ),
+                          );
+                          if (confirm == true) {
+                            await _safeDelete(context, 'HSN Code "${h.hsnCode}"', () => ctrl.deleteHsnCode(h.id));
                           }
                         },
                       ),

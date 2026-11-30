@@ -14,6 +14,7 @@ import 'package:mlf_frontend/features/admin/domain/usecases/update_godown_is_act
 import 'package:mlf_frontend/features/admin/domain/usecases/update_godown_usecase.dart';
 import 'package:mlf_frontend/features/admin/presentation/controllers/godown_controller.dart';
 import 'package:mlf_frontend/features/admin/presentation/pages/godown_management_page.dart';
+import 'package:mlf_frontend/features/auth/domain/entities/user_entity.dart';
 
 class MockGodownRepository implements GodownRepository {
   List<GodownEntity> godowns = [];
@@ -72,6 +73,9 @@ class MockGodownRepository implements GodownRepository {
     required String state,
     required String district,
     required String pincode,
+    String? address,
+    String? gstin,
+    String? phoneNumber,
     String? godownManagerId,
     List<String>? supervisorId,
     List<String>? assistantId,
@@ -90,6 +94,9 @@ class MockGodownRepository implements GodownRepository {
       state: state,
       district: district,
       pincode: pincode,
+      address: address ?? '',
+      gstin: gstin ?? '',
+      phoneNumber: phoneNumber ?? '',
       isActive: isActive,
       godownManager: godownManagerId != null
           ? AssignedAdminEntity(id: godownManagerId, name: 'Manager 1', employeeId: 'EMP_M1', phoneNumber: '', email: '', role: 'GODOWN_MANAGER')
@@ -111,6 +118,9 @@ class MockGodownRepository implements GodownRepository {
     String? godownId,
     GodownType? type,
     String? description,
+    String? address,
+    String? gstin,
+    String? phoneNumber,
     bool? isActive,
     String? godownManagerId,
     bool clearGodownManager = false,
@@ -128,6 +138,9 @@ class MockGodownRepository implements GodownRepository {
         name: name ?? old.name,
         type: type ?? old.type,
         description: description ?? old.description,
+        address: address ?? old.address,
+        gstin: gstin ?? old.gstin,
+        phoneNumber: phoneNumber ?? old.phoneNumber,
         country: old.country,
         zone: old.zone,
         state: old.state,
@@ -415,7 +428,15 @@ void main() {
         MaterialApp(
           theme: AppTheme.lightTheme,
           home: Scaffold(
-            body: GodownManagementPage(controller: controller),
+            body: GodownManagementPage(
+              controller: controller,
+              currentUser: const UserEntity(
+                id: '1',
+                phoneNumber: '9626298790',
+                role: 'SUPER_ADMIN',
+                token: 'mock',
+              ),
+            ),
           ),
         ),
       );

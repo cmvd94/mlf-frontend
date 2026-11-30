@@ -224,6 +224,7 @@ void main() {
       name: 'Vishnudas',
       email: 'vishnudassonyz2@gmail.com',
       phoneNumber: '9626298790',
+      role: 'SUPER_ADMIN',
       token: 'mock_token',
     );
 
@@ -233,7 +234,18 @@ void main() {
       ),
     );
 
-    // Initial pump & settle post frame callbacks (e.g. fetchUsers)
+    // Initial pump & settle post frame callbacks
+    await tester.pumpAndSettle();
+
+    // Verify initial landing tab is Dashboard for all users
+    expect(find.text('Welcome, Vishnudas!'), findsOneWidget);
+
+    // Open popup sidebar drawer via Menu button to navigate to Admin Users
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Admin Users'));
+    await tester.pumpAndSettle();
+    await tester.pump();
     await tester.pumpAndSettle();
 
     // Verify header renders
@@ -243,8 +255,8 @@ void main() {
 
     // Verify user list loaded into table
     expect(find.text('Manager One'), findsOneWidget);
-    expect(find.text('mlf_01'), findsOneWidget);
-    expect(find.text('mlf_02'), findsOneWidget);
+    expect(find.text('manager@mlf.com'), findsOneWidget);
+    expect(find.text('9876543210'), findsOneWidget);
 
     // Test clicking Add Admin button
     await tester.tap(find.text('Add Admin'));
@@ -268,15 +280,6 @@ void main() {
 
     // Verify Dashboard is rendered
     expect(find.text('Welcome, Vishnudas!'), findsOneWidget);
-
-    // Open popup sidebar drawer via Menu button again
-    await tester.tap(find.byIcon(Icons.menu));
-    await tester.pumpAndSettle();
-
-    // Test switching back to Admin Users via sidebar
-    await tester.tap(find.widgetWithText(ListTile, 'Admin Users'));
-    await tester.pumpAndSettle();
-    expect(find.text('Admin Management'), findsOneWidget);
   });
 
   testWidgets('StockSummaryPage displays Date column and entry creation date instead of Value tab', (tester) async {

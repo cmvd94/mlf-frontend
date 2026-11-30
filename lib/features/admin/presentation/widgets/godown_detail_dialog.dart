@@ -79,7 +79,7 @@ class GodownDetailDialog extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '${admin.name} (${admin.employeeId})',
+                    admin.name,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -145,15 +145,7 @@ class GodownDetailDialog extends StatelessWidget {
                             color: AppColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'ID: ${godown.godownId}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
+
                       ],
                     ),
                   ),
@@ -261,6 +253,12 @@ class GodownDetailDialog extends StatelessWidget {
                       _buildInfoRow('State', godown.state),
                       _buildInfoRow('District', godown.district),
                       _buildInfoRow('Pincode', godown.pincode),
+                      if (godown.address.isNotEmpty)
+                        _buildInfoRow('Address', godown.address),
+                      if (godown.gstin.isNotEmpty)
+                        _buildInfoRow('GSTIN / GST Details', godown.gstin),
+                      if (godown.phoneNumber.isNotEmpty)
+                        _buildInfoRow('Phone Number', godown.phoneNumber),
 
                       const SizedBox(height: 12),
                       const Divider(height: 1),

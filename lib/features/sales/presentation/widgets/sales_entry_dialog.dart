@@ -4,6 +4,7 @@ import 'package:mlf_frontend/core/constants/app_constants.dart';
 import 'package:mlf_frontend/core/di/service_locator.dart';
 import 'package:mlf_frontend/core/logger/app_logger.dart';
 import 'package:mlf_frontend/core/utils/app_notification.dart';
+import 'package:mlf_frontend/core/widgets/app_popup_select_field.dart';
 import 'package:mlf_frontend/features/inventory/presentation/controllers/inventory_controller.dart';
 import 'package:mlf_frontend/features/stock_transfer/domain/entities/available_stock_entity.dart';
 import '../../domain/entities/sale_entity.dart';
@@ -15,6 +16,7 @@ class _SaleItemRowData {
   String? godownId;
   String? uomId;
   String? perId;
+  String hsnCode = '';
   double maxAvailableStock = 0.0;
 
   final TextEditingController lotNoController;
@@ -29,6 +31,7 @@ class _SaleItemRowData {
     this.godownId,
     this.uomId,
     this.perId,
+    this.hsnCode = '',
     this.maxAvailableStock = 0.0,
     String lotNo = '',
     String uomQty = '1',
@@ -82,6 +85,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
   late DateTime _selectedDate;
   String? _selectedSalesTypeId;
   String? _selectedPartyId;
+  late final TextEditingController _invoiceNoController;
   late final TextEditingController _dcNoController;
 
   bool _isGstBill = false;
@@ -93,6 +97,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
   bool _isInit = true;
   bool _isFullScreen = false;
   String? _formErrorMessage;
+  final ScrollController _itemsScrollController = ScrollController();
 
   static const List<double> _gstOptions = [0, 5, 12, 18, 28];
 
@@ -107,6 +112,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
     _selectedDate = DateTime(initialDate.year, initialDate.month, initialDate.day);
     _selectedSalesTypeId = s?.salesTypeId.isNotEmpty ?? false ? s?.salesTypeId : null;
     _selectedPartyId = s?.partyId.isNotEmpty ?? false ? s?.partyId : null;
+    _invoiceNoController = TextEditingController(text: s?.invoiceNo ?? '');
     _dcNoController = TextEditingController(text: s?.dcNo ?? '');
     _notesController = TextEditingController(text: s?.notes.isNotEmpty ?? false ? s!.notes : (s?.narration ?? ''));
 
@@ -123,12 +129,13 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
           godownId: it.godownId,
           uomId: it.uomId,
           perId: it.perId,
+          hsnCode: it.hsnCode,
           lotNo: it.lotNo,
           uomQty: it.uomQuantity.toString(),
           actualQty: it.actualQuantity.toString(),
           billedQty: it.billedQuantity.toString(),
           rate: it.rate.toString(),
-          maxAvailableStock: it.actualQuantity + 999999, // Allow current sold stock during edit
+          maxAvailableStock: it.actualQuantity, // Current sold stock during edit
           onChanged: () => setState(() {}),
         ));
       }
@@ -146,7 +153,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
     try {
       await Future.wait([
         _inventoryController.fetchMasters(),
-        _salesController.fetchAvailableStocks(),
+        _salesController.fetchAvailableStocks(saleId: widget.saleToEdit?.id),
       ]);
 
       // If sales types loaded and none selected, auto-select first active sales type
@@ -156,8 +163,23 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
           _selectedSalesTypeId = active.id;
         }
       }
+
+      // In edit mode, sync each row's maxAvailableStock with fetched available stock headroom
+      if (_isEditMode && widget.saleToEdit != null) {
+        for (final row in _rows) {
+          if (row.godownStockId != null) {
+            final st = _salesController.availableStocks
+                .where((s) => s.godownStockId == row.godownStockId)
+                .firstOrNull;
+            if (st != null) {
+              row.maxAvailableStock = st.currentStock;
+            }
+          }
+        }
+      }
     } catch (e) {
       AppLogger().e('Error in _loadInitialData: $e', tag: 'SalesEntry');
+      _showError('Failed to load masters or available stock: $e');
     } finally {
       if (mounted) {
         setState(() => _isInit = false);
@@ -167,8 +189,10 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
 
   @override
   void dispose() {
+    _invoiceNoController.dispose();
     _dcNoController.dispose();
     _notesController.dispose();
+    _itemsScrollController.dispose();
     for (final row in _rows) {
       row.dispose();
     }
@@ -204,19 +228,88 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
     }
   }
 
+  List<AvailableStockEntity> _getAvailableStocksForEdit() {
+    final available = <AvailableStockEntity>[];
+    final seenStockIds = <String>{};
+
+    for (final s in _salesController.availableStocks) {
+      if (_isEditMode && widget.saleToEdit != null) {
+        final matchedSaleItem = widget.saleToEdit!.items.where((it) => it.godownStockId == s.godownStockId).firstOrNull;
+        if (matchedSaleItem != null) {
+          available.add(AvailableStockEntity(
+            godownStockId: s.godownStockId,
+            godownId: s.godownId,
+            godownName: s.godownName,
+            companyGodownId: s.companyGodownId,
+            companyGodownName: s.companyGodownName,
+            itemId: s.itemId,
+            itemName: s.itemName,
+            itemCode: s.itemCode,
+            dcNo: s.dcNo,
+            lotNo: s.lotNo,
+            currentStock: s.currentStock,
+            rate: s.rate > 0 ? s.rate : matchedSaleItem.rate,
+            uomId: s.uomId,
+            uomSymbol: s.uomSymbol,
+            uomQuantity: s.uomQuantity,
+            perId: s.perId,
+            perSymbol: s.perSymbol,
+          ));
+          seenStockIds.add(s.godownStockId);
+          continue;
+        }
+      }
+      available.add(s);
+      seenStockIds.add(s.godownStockId);
+    }
+
+    if (_isEditMode && widget.saleToEdit != null) {
+      for (final saleItem in widget.saleToEdit!.items) {
+        if (!seenStockIds.contains(saleItem.godownStockId)) {
+          available.add(AvailableStockEntity(
+            godownStockId: saleItem.godownStockId,
+            godownId: saleItem.godownId,
+            godownName: saleItem.godownName,
+            companyGodownId: saleItem.companyGodownId ?? '',
+            companyGodownName: saleItem.companyGodownName,
+            itemId: saleItem.itemId,
+            itemName: saleItem.itemName,
+            itemCode: saleItem.itemCode,
+            dcNo: saleItem.dcNo,
+            lotNo: saleItem.lotNo,
+            currentStock: saleItem.actualQuantity,
+            rate: saleItem.rate,
+            uomId: saleItem.uomId,
+            uomSymbol: saleItem.uomSymbol,
+            uomQuantity: saleItem.uomQuantity,
+            perId: saleItem.perId,
+            perSymbol: saleItem.perSymbol,
+          ));
+          seenStockIds.add(saleItem.godownStockId);
+        }
+      }
+    }
+
+    return available;
+  }
+
   void _onItemChanged(_SaleItemRowData row, String? itemId) {
     setState(() {
       row.itemId = itemId;
       if (itemId == null || itemId.isEmpty) {
         row.godownStockId = null;
         row.godownId = null;
+        row.hsnCode = '';
         row.maxAvailableStock = 0.0;
         return;
       }
 
-      final itemDoc = _inventoryController.items.where((it) => it.id == itemId).firstOrNull;
-      final stocksForItem = _salesController.availableStocks
-          .where((s) => s.itemId == itemId && s.currentStock > 0)
+      final itemDoc = _inventoryController.items.where((it) => it.id == itemId).firstOrNull ??
+          _inventoryController.masters.items.where((it) => it.id == itemId).firstOrNull;
+      row.hsnCode = itemDoc?.hsnCode ?? '';
+      final allAvailable = _getAvailableStocksForEdit();
+      final stocksForItem = allAvailable
+          .where((s) => s.itemId == itemId && (s.currentStock > 0 || s.godownStockId == row.godownStockId))
           .toList();
 
       if (stocksForItem.isNotEmpty) {
@@ -242,11 +335,12 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
   void _applyStockToRow(_SaleItemRowData row, AvailableStockEntity stock, dynamic itemDoc) {
     row.godownStockId = stock.godownStockId;
     row.godownId = stock.godownId;
+    row.hsnCode = (itemDoc?.hsnCode ?? '').isNotEmpty ? (itemDoc?.hsnCode ?? '') : row.hsnCode;
     row.maxAvailableStock = stock.currentStock;
     row.lotNoController.text = stock.lotNo;
     row.uomId = stock.uomId.isNotEmpty ? stock.uomId : itemDoc?.defaultUomId;
     row.perId = stock.perId.isNotEmpty ? stock.perId : itemDoc?.defaultPerId;
-    row.uomQtyController.text = stock.uomQuantity > 0 ? stock.uomQuantity.toString() : '1';
+    row.uomQtyController.text = stock.uomQuantity > 0 ? _formatQty(stock.uomQuantity) : '1';
     if (row.actualQtyController.text.isEmpty || row.actualQtyController.text == '0') {
       row.actualQtyController.text = '1';
     }
@@ -262,7 +356,8 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
 
   void _onStockBatchSelected(_SaleItemRowData row, String? godownStockId) {
     if (godownStockId == null) return;
-    final stock = _salesController.availableStocks.where((s) => s.godownStockId == godownStockId).firstOrNull;
+    final allAvailable = _getAvailableStocksForEdit();
+    final stock = allAvailable.where((s) => s.godownStockId == godownStockId).firstOrNull;
     if (stock != null) {
       final itemDoc = _inventoryController.items.where((it) => it.id == row.itemId).firstOrNull;
       setState(() {
@@ -292,31 +387,54 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
     return _estimatedSubTotal + gst;
   }
 
+  String _formatQty(double val) {
+    if (val.truncateToDouble() == val) {
+      return val.toInt().toString();
+    }
+    final fixed = val.toStringAsFixed(2);
+    if (fixed.endsWith('.00')) {
+      return fixed.substring(0, fixed.length - 3);
+    } else if (fixed.endsWith('0')) {
+      return fixed.substring(0, fixed.length - 1);
+    }
+    return fixed;
+  }
+
+  void _showError(String message) {
+    if (mounted) {
+      setState(() {
+        _formErrorMessage = message;
+      });
+      AppNotification.showError(context, message);
+    }
+  }
+
   Future<void> _handleSubmit() async {
     setState(() => _formErrorMessage = null);
 
     try {
       if (!_formKey.currentState!.validate()) {
+        _showError('Please check and fill all required fields correctly.');
         return;
       }
 
       if (_selectedSalesTypeId == null || _selectedSalesTypeId!.isEmpty) {
-        setState(() => _formErrorMessage = 'Please select a Sales Type.');
+        _showError('Please select a Sales Type.');
         return;
       }
 
       if (_selectedPartyId == null || _selectedPartyId!.isEmpty) {
-        setState(() => _formErrorMessage = 'Please select a Party / Customer.');
+        _showError('Please select a Party / Customer.');
         return;
       }
 
       if (_dcNoController.text.trim().isEmpty) {
-        setState(() => _formErrorMessage = 'Please enter a DC Number.');
+        _showError('Please enter a DC Number.');
         return;
       }
 
       if (_rows.isEmpty) {
-        setState(() => _formErrorMessage = 'At least one item is required for sale.');
+        _showError('At least one item is required for sale.');
         return;
       }
 
@@ -324,29 +442,31 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
       for (int i = 0; i < _rows.length; i++) {
         final row = _rows[i];
         if (row.itemId == null || row.itemId!.isEmpty) {
-          setState(() => _formErrorMessage = 'Please select Item for Line #${i + 1}.');
+          _showError('Please select Item for Line #${i + 1}.');
           return;
         }
         if (row.godownStockId == null || row.godownStockId!.isEmpty) {
-          setState(() => _formErrorMessage = 'No available stock batch selected for Line #${i + 1}.');
+          _showError('No available stock batch selected for Line #${i + 1}.');
           return;
         }
         if (row.actualQuantity <= 0) {
-          setState(() => _formErrorMessage = 'Actual quantity must be greater than 0 for Line #${i + 1}.');
+          _showError('Actual quantity must be greater than 0 for Line #${i + 1}.');
           return;
         }
         if (row.billedQuantity <= 0) {
-          setState(() => _formErrorMessage = 'Billed quantity must be greater than 0 for Line #${i + 1}.');
-          return;
-        }
-        if (!_isEditMode && row.maxAvailableStock > 0 && row.actualQuantity > row.maxAvailableStock) {
-          setState(() => _formErrorMessage =
-              'Actual quantity for Line #${i + 1} (${row.actualQuantity}) exceeds available stock (${row.maxAvailableStock}).');
+          _showError('Billed quantity must be greater than 0 for Line #${i + 1}.');
           return;
         }
         if (row.rate < 0) {
-          setState(() => _formErrorMessage = 'Rate cannot be negative for Line #${i + 1}.');
+          _showError('Rate cannot be negative for Line #${i + 1}.');
           return;
+        }
+
+        String rowHsn = row.hsnCode;
+        if (rowHsn.isEmpty && row.itemId != null) {
+          final itm = _inventoryController.items.where((it) => it.id == row.itemId).firstOrNull ??
+              _inventoryController.masters.items.where((it) => it.id == row.itemId).firstOrNull;
+          rowHsn = itm?.hsnCode ?? '';
         }
 
         inputs.add(SaleItemInput(
@@ -355,6 +475,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
           godownId: row.godownId,
           dcNo: _dcNoController.text.trim(),
           lotNo: row.lotNoController.text.trim(),
+          hsnCode: rowHsn,
           uomId: row.uomId,
           uomQuantity: row.uomQuantity,
           actualQuantity: row.actualQuantity,
@@ -372,6 +493,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
             date: _selectedDate,
             salesTypeId: _selectedSalesTypeId,
             partyId: _selectedPartyId,
+            invoiceNo: _invoiceNoController.text.trim(),
             dcNo: _dcNoController.text.trim(),
             items: inputs,
             isGstBill: _isGstBill,
@@ -386,6 +508,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
             date: _selectedDate,
             salesTypeId: _selectedSalesTypeId!,
             partyId: _selectedPartyId!,
+            invoiceNo: _invoiceNoController.text.trim(),
             dcNo: _dcNoController.text.trim(),
             items: inputs,
             isGstBill: _isGstBill,
@@ -402,12 +525,12 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
           _isEditMode ? 'Sale record updated successfully!' : 'Sale record created successfully!',
         );
         Navigator.of(context).pop(true);
-      } else if (mounted && _salesController.errorMessage != null) {
-        setState(() => _formErrorMessage = _salesController.errorMessage);
+      } else if (mounted) {
+        _showError(_salesController.errorMessage ?? 'Failed to save sale record');
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _formErrorMessage = 'An unexpected error occurred: $e');
+        _showError('An unexpected error occurred: $e');
       }
     }
   }
@@ -439,7 +562,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
           maxHeight: _isFullScreen ? double.infinity : 880,
         ),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(isMobile ? 12 : 24),
           child: Form(
             key: _formKey,
             child: Column(
@@ -450,7 +573,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
@@ -458,10 +581,10 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                       child: Icon(
                         _isEditMode ? Icons.edit_note : Icons.shopping_cart,
                         color: AppColors.primary,
-                        size: 24,
+                        size: isMobile ? 20 : 24,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -470,12 +593,14 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                             _isEditMode
                                 ? 'Edit Sales Entry (${widget.saleToEdit!.salesNumber})'
                                 : 'New Sales Entry',
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            style: TextStyle(fontSize: isMobile ? 16 : 18, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
+                          Text(
                             'Select items to pick from available godown stocks and record sales',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: isMobile ? 11 : 12, color: AppColors.textSecondary),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -489,19 +614,20 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                 ? Icons.fullscreen_exit_rounded
                                 : Icons.fullscreen_rounded,
                             color: AppColors.textSecondary,
+                            size: 20,
                           ),
                           tooltip: _isFullScreen ? 'Exit Full Screen' : 'Full Screen View',
                           onPressed: () => setState(() => _isFullScreen = !_isFullScreen),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.close, size: 20),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
                     ),
                   ],
                 ),
-                const Divider(height: 20),
+                const Divider(height: 18),
 
                 // Scrollable Body
                 Expanded(
@@ -520,96 +646,209 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Header Row: Date, Sales Type, Party Name, DC No
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // 1. Sales Date Picker
-                                  Expanded(
-                                    flex: 2,
-                                    child: InkWell(
-                                      onTap: _selectDate,
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: InputDecorator(
-                                        decoration: const InputDecoration(
-                                          labelText: 'Sales Date *',
-                                          border: OutlineInputBorder(),
-                                          suffixIcon: Icon(Icons.calendar_today, size: 20),
-                                        ),
-                                        child: Text(
-                                          '${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}',
-                                          style: const TextStyle(fontWeight: FontWeight.w600),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  // 2. Sales Type Dropdown
-                                  Expanded(
-                                    flex: 2,
-                                    child: DropdownButtonFormField<String>(
-                                      isExpanded: true,
-                                      value: salesTypes.any((t) => t.id == _selectedSalesTypeId)
-                                          ? _selectedSalesTypeId
-                                          : null,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Sales Type *',
-                                        border: OutlineInputBorder(),
-                                      ),
-                                      hint: const Text('Select Type', overflow: TextOverflow.ellipsis),
-                                      items: salesTypes.map((t) {
-                                        return DropdownMenuItem<String>(
-                                          value: t.id,
-                                          child: Text(t.name, overflow: TextOverflow.ellipsis),
-                                        );
-                                      }).toList(),
-                                      onChanged: (val) => setState(() => _selectedSalesTypeId = val),
-                                      validator: (v) => v == null ? 'Required' : null,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  // 3. Party / Customer Name Dropdown
-                                  Expanded(
-                                    flex: 3,
-                                    child: DropdownButtonFormField<String>(
-                                      isExpanded: true,
-                                      value: parties.any((p) => p.id == _selectedPartyId) ? _selectedPartyId : null,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Party / Customer Name *',
-                                        border: OutlineInputBorder(),
-                                        prefixIcon: Icon(Icons.person_pin, size: 20),
-                                      ),
-                                      hint: const Text('Select Party / Customer', overflow: TextOverflow.ellipsis),
-                                      items: parties.map((p) {
-                                        return DropdownMenuItem<String>(
-                                          value: p.id,
-                                          child: Text(
-                                            '${p.name} ${p.partyCode.isNotEmpty ? "(${p.partyCode})" : ""}',
-                                            overflow: TextOverflow.ellipsis,
+                              // Header Fields: Responsive Row on Desktop, Stacked on Mobile
+                              if (isMobile) ...[
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // 1. Sales Date Picker
+                                    Expanded(
+                                      child: InkWell(
+                                        onTap: _selectDate,
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: InputDecorator(
+                                          decoration: const InputDecoration(
+                                            labelText: 'Sales Date *',
+                                            border: OutlineInputBorder(),
+                                            suffixIcon: Icon(Icons.calendar_today, size: 20),
                                           ),
-                                        );
-                                      }).toList(),
-                                      onChanged: (val) => setState(() => _selectedPartyId = val),
-                                      validator: (v) => v == null ? 'Customer required' : null,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  // 4. DC No (Common on top)
-                                  Expanded(
-                                    flex: 2,
-                                    child: TextFormField(
-                                      controller: _dcNoController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'DC No *',
-                                        hintText: 'Enter DC No',
-                                        border: OutlineInputBorder(),
-                                        prefixIcon: Icon(Icons.receipt_long, size: 20),
+                                          child: Text(
+                                            '${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}',
+                                            style: const TextStyle(fontWeight: FontWeight.w600),
+                                          ),
+                                        ),
                                       ),
-                                      validator: (v) => (v == null || v.trim().isEmpty) ? 'DC No is required' : null,
                                     ),
-                                  ),
-                                ],
-                              ),
+                                    const SizedBox(width: 10),
+                                    // 2. Sales Type Dropdown
+                                    Expanded(
+                                      child: AppPopupSelectField<String>(
+                                        key: ValueKey('mob_salestype_$_selectedSalesTypeId'),
+                                        value: salesTypes.any((t) => t.id == _selectedSalesTypeId)
+                                            ? _selectedSalesTypeId
+                                            : null,
+                                        labelText: 'Sales Type *',
+                                        hintText: 'Select Type',
+                                        title: 'Select Sales Type',
+                                        headerIcon: Icons.category_outlined,
+                                        items: salesTypes.map((t) {
+                                          return AppPopupOption<String>(
+                                            value: t.id,
+                                            label: t.name,
+                                            icon: Icons.category_outlined,
+                                          );
+                                        }).toList(),
+                                        onChanged: (val) => setState(() => _selectedSalesTypeId = val),
+                                        validator: (v) => v == null ? 'Required' : null,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                // 3. Party / Customer Name Dropdown
+                                AppPopupSelectField<String>(
+                                  key: ValueKey('mob_party_$_selectedPartyId'),
+                                  value: parties.any((p) => p.id == _selectedPartyId) ? _selectedPartyId : null,
+                                  labelText: 'Party / Customer Name *',
+                                  hintText: 'Select Party / Customer',
+                                  title: 'Select Customer / Party',
+                                  headerIcon: Icons.person_pin,
+                                  prefixIcon: const Icon(Icons.person_pin, size: 20),
+                                  items: parties.map((p) {
+                                    return AppPopupOption<String>(
+                                      value: p.id,
+                                      label: p.name,
+                                      subtitle: p.address.isNotEmpty ? p.address : null,
+                                      icon: Icons.person_outline,
+                                    );
+                                  }).toList(),
+                                  onChanged: (val) => setState(() => _selectedPartyId = val),
+                                  validator: (v) => v == null ? 'Customer required' : null,
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    // 4. DC No
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _dcNoController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'DC No *',
+                                          hintText: 'Enter DC No',
+                                          border: OutlineInputBorder(),
+                                          prefixIcon: Icon(Icons.receipt_long, size: 20),
+                                        ),
+                                        validator: (v) => (v == null || v.trim().isEmpty) ? 'DC No is required' : null,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    // 5. Invoice No
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _invoiceNoController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Invoice No',
+                                          hintText: 'e.g. 86',
+                                          border: OutlineInputBorder(),
+                                          prefixIcon: Icon(Icons.tag, size: 20),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ] else ...[
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // 1. Sales Date Picker
+                                    Expanded(
+                                      flex: 2,
+                                      child: InkWell(
+                                        onTap: _selectDate,
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: InputDecorator(
+                                          decoration: const InputDecoration(
+                                            labelText: 'Sales Date *',
+                                            border: OutlineInputBorder(),
+                                            suffixIcon: Icon(Icons.calendar_today, size: 20),
+                                          ),
+                                          child: Text(
+                                            '${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}',
+                                            style: const TextStyle(fontWeight: FontWeight.w600),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    // 2. Sales Type Dropdown
+                                    Expanded(
+                                      flex: 2,
+                                      child: AppPopupSelectField<String>(
+                                        key: ValueKey('desk_salestype_$_selectedSalesTypeId'),
+                                        value: salesTypes.any((t) => t.id == _selectedSalesTypeId)
+                                            ? _selectedSalesTypeId
+                                            : null,
+                                        labelText: 'Sales Type *',
+                                        hintText: 'Select Type',
+                                        title: 'Select Sales Type',
+                                        headerIcon: Icons.category_outlined,
+                                        items: salesTypes.map((t) {
+                                          return AppPopupOption<String>(
+                                            value: t.id,
+                                            label: t.name,
+                                            icon: Icons.category_outlined,
+                                          );
+                                        }).toList(),
+                                        onChanged: (val) => setState(() => _selectedSalesTypeId = val),
+                                        validator: (v) => v == null ? 'Required' : null,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    // 3. Party / Customer Name Dropdown
+                                    Expanded(
+                                      flex: 3,
+                                      child: AppPopupSelectField<String>(
+                                        key: ValueKey('desk_party_$_selectedPartyId'),
+                                        value: parties.any((p) => p.id == _selectedPartyId) ? _selectedPartyId : null,
+                                        labelText: 'Party / Customer Name *',
+                                        hintText: 'Select Party / Customer',
+                                        title: 'Select Customer / Party',
+                                        headerIcon: Icons.person_pin,
+                                        prefixIcon: const Icon(Icons.person_pin, size: 20),
+                                        items: parties.map((p) {
+                                          return AppPopupOption<String>(
+                                            value: p.id,
+                                            label: p.name,
+                                            subtitle: p.address.isNotEmpty ? p.address : null,
+                                            icon: Icons.person_outline,
+                                          );
+                                        }).toList(),
+                                        onChanged: (val) => setState(() => _selectedPartyId = val),
+                                        validator: (v) => v == null ? 'Customer required' : null,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    // 4. DC No (Common on top)
+                                    Expanded(
+                                      flex: 2,
+                                      child: TextFormField(
+                                        controller: _dcNoController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'DC No *',
+                                          hintText: 'Enter DC No',
+                                          border: OutlineInputBorder(),
+                                          prefixIcon: Icon(Icons.receipt_long, size: 20),
+                                        ),
+                                        validator: (v) => (v == null || v.trim().isEmpty) ? 'DC No is required' : null,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    // 5. Invoice No
+                                    Expanded(
+                                      flex: 2,
+                                      child: TextFormField(
+                                        controller: _invoiceNoController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Invoice No',
+                                          hintText: 'e.g. 86',
+                                          border: OutlineInputBorder(),
+                                          prefixIcon: Icon(Icons.tag, size: 20),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               const SizedBox(height: 20),
 
                               // Items & Godown Stock Section Container
@@ -652,72 +891,100 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                         ],
                                       ),
                                     ),
-                                    const Divider(height: 1),
-
-                                    // Items Table Column Labels
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                      child: Row(
-                                        children: const [
-                                          SizedBox(
-                                            width: 26,
-                                            child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ),
-                                          Expanded(
-                                            flex: 3,
-                                            child: Text('Item Name *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Expanded(
-                                            flex: 3,
-                                            child: Text('Godown Name *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Expanded(
-                                            flex: 2,
-                                            child: Text('Lot #', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Expanded(
-                                            flex: 2,
-                                            child: Text('UOM *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Expanded(
-                                            flex: 2,
-                                            child: Text('UOM Qty', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Expanded(
-                                            flex: 2,
-                                            child: Text('Actual Qty *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.success)),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Expanded(
-                                            flex: 2,
-                                            child: Text('Billed Qty *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Expanded(
-                                            flex: 2,
-                                            child: Text('Rate (₹) *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Expanded(
-                                            flex: 2,
-                                            child: Text('Per *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ),
-                                          SizedBox(width: 36),
-                                        ],
+                                    if (isMobile)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        color: Colors.blue.shade50,
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.swipe_outlined, size: 14, color: Colors.blue.shade700),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              'Swipe horizontally to view all item columns',
+                                              style: TextStyle(fontSize: 11, color: Colors.blue.shade700, fontWeight: FontWeight.w500),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
                                     const Divider(height: 1),
 
-                                    // Item Rows
-                                    ...List.generate(_rows.length, (index) {
+                                    // Horizontally Scrollable Items Table
+                                    Scrollbar(
+                                      controller: _itemsScrollController,
+                                      thumbVisibility: isMobile,
+                                      child: SingleChildScrollView(
+                                        controller: _itemsScrollController,
+                                        scrollDirection: Axis.horizontal,
+                                        child: SizedBox(
+                                          width: 1200,
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              // Items Table Column Labels
+                                              Padding(
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                                child: Row(
+                                                  children: const [
+                                                    SizedBox(
+                                                      width: 26,
+                                                      child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                    ),
+                                                    Expanded(
+                                                      flex: 3,
+                                                      child: Text('Item Name *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Expanded(
+                                                      flex: 3,
+                                                      child: Text('Godown Name *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Expanded(
+                                                      flex: 2,
+                                                      child: Text('Lot #', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Expanded(
+                                                      flex: 2,
+                                                      child: Text('UOM *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Expanded(
+                                                      flex: 2,
+                                                      child: Text('UOM Qty', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Expanded(
+                                                      flex: 2,
+                                                      child: Text('Actual Qty *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.success)),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Expanded(
+                                                      flex: 2,
+                                                      child: Text('Billed Qty *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Expanded(
+                                                      flex: 2,
+                                                      child: Text('Rate (₹) *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Expanded(
+                                                      flex: 2,
+                                                      child: Text('Per *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                                    ),
+                                                    SizedBox(width: 36),
+                                                  ],
+                                                ),
+                                              ),
+                                              const Divider(height: 1),
+
+                                              // Item Rows
+                                              ...List.generate(_rows.length, (index) {
                                       final row = _rows[index];
+                                      final allAvailable = _getAvailableStocksForEdit();
                                       final stocksForItem = row.itemId != null
-                                          ? _salesController.availableStocks
+                                          ? allAvailable
                                               .where((s) => s.itemId == row.itemId && (s.currentStock > 0 || s.godownStockId == row.godownStockId))
                                               .toList()
                                           : <AvailableStockEntity>[];
@@ -750,23 +1017,58 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                                 // 1. Item Dropdown
                                                 Expanded(
                                                   flex: 3,
-                                                  child: DropdownButtonFormField<String>(
-                                                    isExpanded: true,
+                                                  child: AppPopupSelectField<String>(
+                                                    key: ValueKey('item_${index}_${row.itemId}'),
                                                     value: items.any((i) => i.id == row.itemId) ? row.itemId : null,
-                                                    decoration: const InputDecoration(
-                                                      isDense: true,
-                                                      contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                                      border: OutlineInputBorder(),
-                                                      hintText: 'Select Item',
-                                                    ),
+                                                    isDense: true,
+                                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                                    hintText: 'Select Item',
+                                                    title: 'Select Item',
+                                                    headerIcon: Icons.inventory_2_outlined,
                                                     items: items.map((it) {
-                                                      return DropdownMenuItem<String>(
+                                                      final matchingStocks = allAvailable
+                                                          .where((s) => s.itemId == it.id && (s.currentStock > 0 || s.uomQuantity > 0))
+                                                          .toList();
+                                                      final totalUomQty = matchingStocks.fold<double>(0.0, (sum, s) => sum + s.uomQuantity);
+                                                      final totalActualQty = matchingStocks.fold<double>(0.0, (sum, s) => sum + s.currentStock);
+                                                      final uomSymbol = (it.defaultUom?.symbol.isNotEmpty == true)
+                                                          ? it.defaultUom!.symbol
+                                                          : (matchingStocks.isNotEmpty ? matchingStocks.first.uomSymbol : '');
+                                                      final perSymbol = (it.defaultPer?.symbol.isNotEmpty == true)
+                                                          ? it.defaultPer!.symbol
+                                                          : (matchingStocks.isNotEmpty ? matchingStocks.first.perSymbol : '');
+
+                                                      String stockDisplay;
+                                                      if (totalUomQty > 0 || totalActualQty > 0) {
+                                                        if (uomSymbol.isNotEmpty && perSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: ${_formatQty(totalUomQty)} $uomSymbol • ${_formatQty(totalActualQty)} $perSymbol';
+                                                        } else if (uomSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: ${_formatQty(totalUomQty)} $uomSymbol';
+                                                        } else if (perSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: ${_formatQty(totalActualQty)} $perSymbol';
+                                                        } else {
+                                                          stockDisplay = 'Stock: ${_formatQty(totalActualQty)}';
+                                                        }
+                                                      } else {
+                                                        if (uomSymbol.isNotEmpty && perSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: 0 $uomSymbol • 0 $perSymbol';
+                                                        } else if (uomSymbol.isNotEmpty) {
+                                                          stockDisplay = 'Stock: 0 $uomSymbol';
+                                                        } else {
+                                                          stockDisplay = 'Stock: 0';
+                                                        }
+                                                      }
+
+                                                      final tags = <String>[
+                                                        stockDisplay,
+                                                        if (it.itemGroup?.name != null && it.itemGroup!.name.isNotEmpty) 'Group: ${it.itemGroup!.name}',
+                                                        if (it.hsnCode.isNotEmpty) 'HSN: ${it.hsnCode}',
+                                                      ];
+                                                      return AppPopupOption<String>(
                                                         value: it.id,
-                                                        child: Text(
-                                                          '${it.name} ${it.itemCode.isNotEmpty ? "(${it.itemCode})" : ""}',
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(fontSize: 13),
-                                                        ),
+                                                        label: it.name,
+                                                        tags: tags,
+                                                        icon: Icons.inventory_2_outlined,
                                                       );
                                                     }).toList(),
                                                     onChanged: (val) => _onItemChanged(row, val),
@@ -778,28 +1080,41 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                                 // 2. Godown Name Dropdown (shows respective available stock, quantity & lot number)
                                                 Expanded(
                                                   flex: 3,
-                                                  child: DropdownButtonFormField<String>(
-                                                    isExpanded: true,
+                                                  child: AppPopupSelectField<String>(
+                                                    key: ValueKey('godown_${index}_${row.godownStockId}'),
                                                     value: stocksForItem.any((s) => s.godownStockId == row.godownStockId)
                                                         ? row.godownStockId
                                                         : null,
-                                                    decoration: InputDecoration(
-                                                      isDense: true,
-                                                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                                      border: const OutlineInputBorder(),
-                                                      hintText: row.itemId == null
-                                                          ? 'Select Item First'
-                                                          : (stocksForItem.isEmpty ? 'No Stock Available' : 'Select Godown Batch'),
-                                                    ),
+                                                    isDense: true,
+                                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                                    hintText: row.itemId == null
+                                                        ? 'Select Item First'
+                                                        : (stocksForItem.isEmpty ? 'No Stock Available' : 'Select Godown Batch'),
+                                                    title: 'Select Godown Batch',
+                                                    headerIcon: Icons.warehouse_outlined,
+                                                    enabled: stocksForItem.isNotEmpty,
                                                     items: stocksForItem.map((stock) {
-                                                      final lotText = stock.lotNo.isNotEmpty ? ' | Lot: ${stock.lotNo}' : '';
-                                                      return DropdownMenuItem<String>(
+                                                      String batchStockDisplay;
+                                                      if (stock.uomSymbol.isNotEmpty && stock.perSymbol.isNotEmpty) {
+                                                        batchStockDisplay = 'Stock: ${_formatQty(stock.uomQuantity)} ${stock.uomSymbol} • ${_formatQty(stock.currentStock)} ${stock.perSymbol}';
+                                                      } else if (stock.uomSymbol.isNotEmpty) {
+                                                        batchStockDisplay = 'Stock: ${_formatQty(stock.uomQuantity)} ${stock.uomSymbol}';
+                                                      } else if (stock.perSymbol.isNotEmpty) {
+                                                        batchStockDisplay = 'Stock: ${_formatQty(stock.currentStock)} ${stock.perSymbol}';
+                                                      } else {
+                                                        batchStockDisplay = 'Stock: ${_formatQty(stock.currentStock)}';
+                                                      }
+
+                                                      final tags = <String>[
+                                                        batchStockDisplay,
+                                                        if (stock.lotNo.isNotEmpty) 'Lot: ${stock.lotNo}',
+                                                        if (stock.dcNo.isNotEmpty) 'DC: ${stock.dcNo}',
+                                                      ];
+                                                      return AppPopupOption<String>(
                                                         value: stock.godownStockId,
-                                                        child: Text(
-                                                          '${stock.godownName} (${stock.currentStock} ${stock.uomSymbol}$lotText)',
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(fontSize: 12),
-                                                        ),
+                                                        label: stock.godownName,
+                                                        tags: tags,
+                                                        icon: Icons.warehouse_outlined,
                                                       );
                                                     }).toList(),
                                                     onChanged: stocksForItem.isEmpty
@@ -834,23 +1149,19 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                                 // 4. UOM Dropdown
                                                 Expanded(
                                                   flex: 2,
-                                                  child: DropdownButtonFormField<String>(
-                                                    isExpanded: true,
+                                                  child: AppPopupSelectField<String>(
+                                                    key: ValueKey('uom_${index}_${row.uomId}'),
                                                     value: uoms.any((u) => u.id == row.uomId) ? row.uomId : null,
-                                                    decoration: const InputDecoration(
-                                                      isDense: true,
-                                                      contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                                      border: OutlineInputBorder(),
-                                                      hintText: 'UOM',
-                                                    ),
+                                                    isDense: true,
+                                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                                    hintText: 'UOM',
+                                                    title: 'Select Unit of Measure',
+                                                    headerIcon: Icons.straighten_rounded,
                                                     items: uoms.map((u) {
-                                                      return DropdownMenuItem<String>(
+                                                      return AppPopupOption<String>(
                                                         value: u.id,
-                                                        child: Text(
-                                                          u.symbol,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(fontSize: 13),
-                                                        ),
+                                                        label: u.symbol.isNotEmpty ? u.symbol : u.name,
+                                                        subtitle: u.name != u.symbol ? u.name : null,
                                                       );
                                                     }).toList(),
                                                     onChanged: (val) => setState(() => row.uomId = val),
@@ -907,9 +1218,6 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                                       if (v == null || v.trim().isEmpty) return 'Required';
                                                       final n = double.tryParse(v.trim());
                                                       if (n == null || n <= 0) return '> 0';
-                                                      if (!_isEditMode && row.maxAvailableStock > 0 && n > row.maxAvailableStock) {
-                                                        return 'Max ${row.maxAvailableStock}';
-                                                      }
                                                       return null;
                                                     },
                                                   ),
@@ -965,23 +1273,19 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                                 // 9. Per Unit Dropdown
                                                 Expanded(
                                                   flex: 2,
-                                                  child: DropdownButtonFormField<String>(
-                                                    isExpanded: true,
+                                                  child: AppPopupSelectField<String>(
+                                                    key: ValueKey('per_${index}_${row.perId}'),
                                                     value: perUnits.any((p) => p.id == row.perId) ? row.perId : null,
-                                                    decoration: const InputDecoration(
-                                                      isDense: true,
-                                                      contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                                      border: OutlineInputBorder(),
-                                                      hintText: 'Per',
-                                                    ),
+                                                    isDense: true,
+                                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                                    hintText: 'Per',
+                                                    title: 'Select Pricing Unit (Per)',
+                                                    headerIcon: Icons.sell_outlined,
                                                     items: perUnits.map((p) {
-                                                      return DropdownMenuItem<String>(
+                                                      return AppPopupOption<String>(
                                                         value: p.id,
-                                                        child: Text(
-                                                          p.symbol.isNotEmpty ? p.symbol : p.name,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(fontSize: 13),
-                                                        ),
+                                                        label: p.symbol.isNotEmpty ? p.symbol : p.name,
+                                                        subtitle: p.name != p.symbol ? p.name : null,
                                                       );
                                                     }).toList(),
                                                     onChanged: (val) => setState(() => row.perId = val),
@@ -1003,16 +1307,28 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                               ],
                                             ),
                                             if (row.godownStockId != null && row.maxAvailableStock > 0) ...[
-                                              Padding(
-                                                padding: const EdgeInsets.only(left: 34, top: 4),
-                                                child: Text(
-                                                  'Available in stock: ${row.maxAvailableStock}  ${row.lotNoController.text.isNotEmpty ? "• Lot: ${row.lotNoController.text}" : ""}',
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    color: Colors.blueGrey.shade600,
-                                                    fontStyle: FontStyle.italic,
-                                                  ),
-                                                ),
+                                              Builder(
+                                                builder: (context) {
+                                                  final matchedStock = allAvailable.where((s) => s.godownStockId == row.godownStockId).firstOrNull;
+                                                  final stockInfo = matchedStock != null
+                                                      ? (matchedStock.uomSymbol.isNotEmpty && matchedStock.perSymbol.isNotEmpty
+                                                          ? '${_formatQty(matchedStock.uomQuantity)} ${matchedStock.uomSymbol} • ${_formatQty(matchedStock.currentStock)} ${matchedStock.perSymbol}'
+                                                          : (matchedStock.perSymbol.isNotEmpty
+                                                              ? '${_formatQty(matchedStock.currentStock)} ${matchedStock.perSymbol}'
+                                                              : _formatQty(row.maxAvailableStock)))
+                                                      : _formatQty(row.maxAvailableStock);
+                                                  return Padding(
+                                                    padding: const EdgeInsets.only(left: 34, top: 4),
+                                                    child: Text(
+                                                      'Available in stock: $stockInfo${row.lotNoController.text.isNotEmpty ? " • Lot: ${row.lotNoController.text}" : ""}${matchedStock != null && matchedStock.dcNo.isNotEmpty ? " • DC: ${matchedStock.dcNo}" : ""}',
+                                                      style: TextStyle(
+                                                        fontSize: 11,
+                                                        color: Colors.blueGrey.shade600,
+                                                        fontStyle: FontStyle.italic,
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
                                               ),
                                             ],
                                           ],
@@ -1022,7 +1338,12 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 20),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
                               // Apply GST / Tax Invoice Section
                               Container(
@@ -1035,41 +1356,53 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
+                                    Wrap(
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      spacing: 16,
+                                      runSpacing: 8,
                                       children: [
-                                        Checkbox(
-                                          value: _isGstBill,
-                                          activeColor: AppColors.primary,
-                                          onChanged: (val) => setState(() => _isGstBill = val ?? false),
-                                        ),
-                                        const Text(
-                                          'Apply GST / Tax Invoice',
-                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Checkbox(
+                                              value: _isGstBill,
+                                              activeColor: AppColors.primary,
+                                              onChanged: (val) => setState(() => _isGstBill = val ?? false),
+                                            ),
+                                            const Text(
+                                              'Apply GST / Tax Invoice',
+                                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                            ),
+                                          ],
                                         ),
                                         if (_isGstBill) ...[
-                                          const SizedBox(width: 20),
-                                          const Text('GST Rate: ', style: TextStyle(fontSize: 13)),
-                                          const SizedBox(width: 8),
-                                          SizedBox(
-                                            width: 100,
-                                            height: 38,
-                                            child: DropdownButtonFormField<double>(
-                                              isDense: true,
-                                              decoration: const InputDecoration(
-                                                border: OutlineInputBorder(),
-                                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Text('GST Rate: ', style: TextStyle(fontSize: 13)),
+                                              const SizedBox(width: 8),
+                                              SizedBox(
+                                                width: 100,
+                                                height: 38,
+                                                child: DropdownButtonFormField<double>(
+                                                  isDense: true,
+                                                  decoration: const InputDecoration(
+                                                    border: OutlineInputBorder(),
+                                                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                                  ),
+                                                  value: _selectedGstPercentage,
+                                                  items: _gstOptions.map((g) {
+                                                    return DropdownMenuItem<double>(
+                                                      value: g,
+                                                      child: Text('${g.toStringAsFixed(0)}%'),
+                                                    );
+                                                  }).toList(),
+                                                  onChanged: (val) {
+                                                    if (val != null) setState(() => _selectedGstPercentage = val);
+                                                  },
+                                                ),
                                               ),
-                                              value: _selectedGstPercentage,
-                                              items: _gstOptions.map((g) {
-                                                return DropdownMenuItem<double>(
-                                                  value: g,
-                                                  child: Text('${g.toStringAsFixed(0)}%'),
-                                                );
-                                              }).toList(),
-                                              onChanged: (val) {
-                                                if (val != null) setState(() => _selectedGstPercentage = val);
-                                              },
-                                            ),
+                                            ],
                                           ),
                                         ],
                                       ],
@@ -1085,7 +1418,7 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                             const SizedBox(height: 2),
                                             Text(
                                               '₹${_estimatedSubTotal.toStringAsFixed(2)}',
-                                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                              style: TextStyle(fontSize: isMobile ? 15 : 18, fontWeight: FontWeight.bold),
                                             ),
                                           ],
                                         ),
@@ -1096,8 +1429,8 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                             const SizedBox(height: 2),
                                             Text(
                                               '₹${_estimatedTotalAmount.toStringAsFixed(2)}',
-                                              style: const TextStyle(
-                                                fontSize: 22,
+                                              style: TextStyle(
+                                                fontSize: isMobile ? 17 : 22,
                                                 fontWeight: FontWeight.bold,
                                                 color: AppColors.primary,
                                               ),
@@ -1121,87 +1454,134 @@ class _SalesEntryDialogState extends State<SalesEntryDialog> {
                                   border: OutlineInputBorder(),
                                 ),
                               ),
-
-                              // Error Message Alert
-                              if (_formErrorMessage != null) ...[
-                                const SizedBox(height: 16),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.error.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 20),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          _formErrorMessage!,
-                                          style: const TextStyle(
-                                            color: AppColors.error,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(Icons.close, size: 16, color: AppColors.error),
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(),
-                                        onPressed: () => setState(() => _formErrorMessage = null),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
                 ),
-                const Divider(height: 24),
-
-                // Dialog Footer
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '${_rows.length} ${_rows.length == 1 ? "Item" : "Items"} in Sale',
-                      style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                if (_formErrorMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
                     ),
-                    Row(
+                    child: Row(
                       children: [
-                        OutlinedButton(
-                          onPressed: _salesController.isLoading ? null : () => Navigator.pop(context),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _formErrorMessage!,
+                            style: const TextStyle(
+                              color: AppColors.error,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                          child: const Text('Cancel'),
                         ),
-                        const SizedBox(width: 12),
-                        ElevatedButton.icon(
-                          onPressed: _salesController.isLoading ? null : _handleSubmit,
-                          icon: _salesController.isLoading
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.check, size: 18),
-                          label: Text(_isEditMode ? 'Update Sale Record' : 'Save Sale Record'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 16, color: AppColors.error),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () => setState(() => _formErrorMessage = null),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
+                const Divider(height: 20),
+
+                // Dialog Footer: Responsive for Mobile
+                if (isMobile)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Text(
+                          '${_rows.length} ${_rows.length == 1 ? "Item" : "Items"} in Sale',
+                          style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _salesController.isLoading ? null : () => Navigator.pop(context),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              child: const Text('Cancel'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: _salesController.isLoading ? null : _handleSubmit,
+                              icon: _salesController.isLoading
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    )
+                                  : const Icon(Icons.check, size: 16),
+                              label: Text(_isEditMode ? 'Update' : 'Save Sale'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  )
+                else
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${_rows.length} ${_rows.length == 1 ? "Item" : "Items"} in Sale',
+                        style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                      ),
+                      Row(
+                        children: [
+                          OutlinedButton(
+                            onPressed: _salesController.isLoading ? null : () => Navigator.pop(context),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            child: const Text('Cancel'),
+                          ),
+                          const SizedBox(width: 12),
+                          ElevatedButton.icon(
+                            onPressed: _salesController.isLoading ? null : _handleSubmit,
+                            icon: _salesController.isLoading
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.check, size: 18),
+                            label: Text(_isEditMode ? 'Update Sale Record' : 'Save Sale Record'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

@@ -5,7 +5,6 @@ import 'package:mlf_frontend/core/di/service_locator.dart';
 import 'package:mlf_frontend/core/utils/app_notification.dart';
 import 'package:mlf_frontend/core/utils/error_boundary.dart';
 import 'package:mlf_frontend/core/logger/app_logger.dart';
-import 'package:mlf_frontend/core/logger/log_viewer_dialog.dart';
 import 'package:mlf_frontend/features/auth/domain/entities/user_entity.dart';
 import 'package:mlf_frontend/features/auth/domain/repositories/auth_repository.dart';
 import 'package:mlf_frontend/features/auth/presentation/pages/login_page.dart';
@@ -23,8 +22,11 @@ import 'package:mlf_frontend/features/stock_summary/presentation/controllers/sto
 import 'package:mlf_frontend/features/stock_summary/presentation/pages/stock_summary_page.dart';
 import 'package:mlf_frontend/features/stock_transfer/presentation/pages/stock_transfer_page.dart';
 import 'package:mlf_frontend/features/sales/presentation/pages/sales_page.dart';
+import 'package:mlf_frontend/features/proforma_invoice/presentation/pages/proforma_invoice_page.dart';
+import 'package:mlf_frontend/features/purchase_order/presentation/pages/purchase_order_page.dart';
 import 'package:mlf_frontend/features/debit_note/presentation/pages/debit_note_page.dart';
 import 'package:mlf_frontend/features/credit_note/presentation/pages/credit_note_page.dart';
+import 'package:mlf_frontend/features/delivery_challan/presentation/pages/delivery_challan_page.dart';
 
 class MainLayoutPage extends StatefulWidget {
   final UserEntity? currentUser;
@@ -37,16 +39,20 @@ class MainLayoutPage extends StatefulWidget {
 
 class _MainLayoutPageState extends State<MainLayoutPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  int _selectedTabIndex = 1; // Default to Admin Management tab as requested
+  late int _selectedTabIndex;
   late final AdminController _adminController;
   late final GodownController _godownController;
   late final InventoryController _inventoryController;
   late final PurchaseController _purchaseController;
   late final StockSummaryController _stockSummaryController;
 
+  bool get _isSuperAdmin =>
+      widget.currentUser?.role?.toUpperCase() == 'SUPER_ADMIN';
+
   @override
   void initState() {
     super.initState();
+    _selectedTabIndex = 0;
     _adminController = sl<AdminController>();
     _godownController = sl<GodownController>();
     _inventoryController = sl<InventoryController>();
@@ -210,14 +216,6 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 12),
-                const EnvironmentBadge(),
-                const SizedBox(width: 8),
-                IconButton(
-                  tooltip: 'Application Debug Logs',
-                  icon: const Icon(Icons.terminal, color: AppColors.primary, size: 20),
-                  onPressed: () => LogViewerDialog.show(context),
-                ),
               ],
             ),
           ),
@@ -225,6 +223,8 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const EnvironmentBadge(),
+              const SizedBox(width: 12),
               CircleAvatar(
                 radius: 16,
                 backgroundColor: AppColors.yellow,
@@ -354,13 +354,14 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
                       label: 'Dashboard',
                       isDrawer: isDrawer,
                     ),
-                    _buildNavItem(
-                      index: 1,
-                      icon: Icons.admin_panel_settings_outlined,
-                      activeIcon: Icons.admin_panel_settings,
-                      label: 'Admin Users',
-                      isDrawer: isDrawer,
-                    ),
+                    if (_isSuperAdmin)
+                      _buildNavItem(
+                        index: 1,
+                        icon: Icons.admin_panel_settings_outlined,
+                        activeIcon: Icons.admin_panel_settings,
+                        label: 'Admin Users',
+                        isDrawer: isDrawer,
+                      ),
                     _buildNavItem(
                       index: 2,
                       icon: Icons.warehouse_outlined,
@@ -384,41 +385,62 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
                     ),
                     _buildNavItem(
                       index: 5,
+                      icon: Icons.assignment_outlined,
+                      activeIcon: Icons.assignment,
+                      label: 'Purchase Order',
+                      isDrawer: isDrawer,
+                    ),
+                    _buildNavItem(
+                      index: 6,
                       icon: Icons.assessment_outlined,
                       activeIcon: Icons.assessment,
                       label: 'Stock Summary',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 6,
+                      index: 7,
                       icon: Icons.sync_alt_outlined,
                       activeIcon: Icons.sync_alt,
                       label: 'Stock Transfer',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 7,
+                      index: 8,
+                      icon: Icons.assignment_outlined,
+                      activeIcon: Icons.assignment,
+                      label: 'Jobwork Program',
+                      isDrawer: isDrawer,
+                    ),
+                    _buildNavItem(
+                      index: 9,
                       icon: Icons.point_of_sale_outlined,
                       activeIcon: Icons.point_of_sale,
                       label: 'Sales',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 8,
+                      index: 10,
                       icon: Icons.receipt_long_outlined,
                       activeIcon: Icons.receipt_long,
+                      label: 'Proforma Invoice',
+                      isDrawer: isDrawer,
+                    ),
+                    _buildNavItem(
+                      index: 11,
+                      icon: Icons.reply_outlined,
+                      activeIcon: Icons.reply,
                       label: 'Debit Note',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 9,
+                      index: 12,
                       icon: Icons.note_alt_outlined,
                       activeIcon: Icons.note_alt,
                       label: 'Credit Note',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
-                      index: 10,
+                      index: 13,
                       icon: Icons.tune_outlined,
                       activeIcon: Icons.tune,
                       label: 'Environment & Config',
@@ -431,7 +453,7 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
 
           // Environment info footer
           Container(
-            margin: const EdgeInsets.all(16),
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: const Color(0xFF071B47),
@@ -461,19 +483,6 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
                 ),
               ],
             ),
-          ),
-
-          // Debug Logs
-          ListTile(
-            leading: const Icon(Icons.terminal, color: AppColors.yellow),
-            title: const Text(
-              'Debug Logs',
-              style: TextStyle(color: Colors.white70, fontSize: 14),
-            ),
-            onTap: () {
-              if (isDrawer) Navigator.pop(context);
-              LogViewerDialog.show(context);
-            },
           ),
 
           // Change Password
@@ -577,16 +586,22 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
       case 4:
         return 'Purchase Entries & Stock Management';
       case 5:
-        return 'Stock Summary';
+        return 'Purchase Order Management (PO)';
       case 6:
-        return 'Stock Transfer / Inventory Transfer';
+        return 'Stock Summary';
       case 7:
-        return 'Sales Management';
+        return 'Stock Transfer / Inventory Transfer';
       case 8:
-        return 'Debit Note Management';
+        return 'Jobwork Program';
       case 9:
-        return 'Credit Note Management';
+        return 'Sales Management';
       case 10:
+        return 'Proforma Invoice Management (PI)';
+      case 11:
+        return 'Debit Note Management';
+      case 12:
+        return 'Credit Note Management';
+      case 13:
         return 'Environment & Configuration';
       default:
         return 'Portal';
@@ -603,12 +618,20 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
         content = _buildDashboardTab();
         break;
       case 1:
-        sectionName = 'Admin Management';
-        content = AdminManagementPage(controller: _adminController);
+        if (!_isSuperAdmin) {
+          sectionName = 'Dashboard';
+          content = _buildDashboardTab();
+        } else {
+          sectionName = 'Admin Management';
+          content = AdminManagementPage(controller: _adminController);
+        }
         break;
       case 2:
         sectionName = 'Godown Management';
-        content = GodownManagementPage(controller: _godownController);
+        content = GodownManagementPage(
+          controller: _godownController,
+          currentUser: widget.currentUser,
+        );
         break;
       case 3:
         sectionName = 'Account & Inventory';
@@ -622,32 +645,44 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
         );
         break;
       case 5:
+        sectionName = 'Purchase Order Management';
+        content = const PurchaseOrderPage();
+        break;
+      case 6:
         sectionName = 'Stock Summary';
         content = StockSummaryPage(controller: _stockSummaryController);
         break;
-      case 6:
+      case 7:
         sectionName = 'Stock Transfer';
         content = const StockTransferPage();
         break;
-      case 7:
+      case 8:
+        sectionName = 'Jobwork Program';
+        content = const DeliveryChallanPage();
+        break;
+      case 9:
         sectionName = 'Sales Management';
         content = const SalesPage();
         break;
-      case 8:
+      case 10:
+        sectionName = 'Proforma Invoice Management';
+        content = const ProformaInvoicePage();
+        break;
+      case 11:
         sectionName = 'Debit Note';
         content = const DebitNotePage();
         break;
-      case 9:
+      case 12:
         sectionName = 'Credit Note';
         content = const CreditNotePage();
         break;
-      case 10:
+      case 13:
         sectionName = 'Environment Settings';
         content = _buildEnvironmentTab();
         break;
       default:
-        sectionName = 'Admin Management';
-        content = AdminManagementPage(controller: _adminController);
+        sectionName = 'Dashboard';
+        content = _buildDashboardTab();
         break;
     }
 
@@ -659,106 +694,140 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
   }
 
   Widget _buildDashboardTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Welcome, ${widget.currentUser?.name ?? "Administrator"}!',
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 650;
+        final int crossAxisCount = constraints.maxWidth < 650
+            ? 1
+            : (constraints.maxWidth < 1100 ? 2 : 3);
+        const spacing = 16.0;
+        final itemWidth =
+            (constraints.maxWidth - (crossAxisCount - 1) * spacing) / crossAxisCount;
+
+        final cards = [
+          if (_isSuperAdmin)
+            _buildStatCard(
+              title: 'Admin Users',
+              subtitle: 'Manage roles & permissions',
+              icon: Icons.admin_panel_settings,
+              color: AppColors.primary,
+              onTap: () => setState(() => _selectedTabIndex = 1),
+            ),
+          _buildStatCard(
+            title: 'Godowns',
+            subtitle: 'Manage branches & jobworks',
+            icon: Icons.warehouse,
+            color: Colors.indigo,
+            onTap: () => setState(() => _selectedTabIndex = 2),
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Internal company portal for user management and operations.',
-            style: TextStyle(color: AppColors.textSecondary),
+          _buildStatCard(
+            title: 'Inventory & Masters',
+            subtitle: 'Parties, Items, UOMs, Per',
+            icon: Icons.account_balance_wallet,
+            color: Colors.teal,
+            onTap: () => setState(() => _selectedTabIndex = 3),
           ),
-          const SizedBox(height: 24),
-          Row(
+          _buildStatCard(
+            title: 'Purchase Entries',
+            subtitle: 'New purchase & stock updates',
+            icon: Icons.shopping_cart,
+            color: Colors.deepOrange,
+            onTap: () => setState(() => _selectedTabIndex = 4),
+          ),
+          _buildStatCard(
+            title: 'Purchase Order',
+            subtitle: 'Supplier orders without stock impact',
+            icon: Icons.assignment,
+            color: Colors.brown,
+            onTap: () => setState(() => _selectedTabIndex = 5),
+          ),
+          _buildStatCard(
+            title: 'Stock Summary',
+            subtitle: 'Tally group & stock summary',
+            icon: Icons.assessment,
+            color: Colors.green.shade700,
+            onTap: () => setState(() => _selectedTabIndex = 6),
+          ),
+          _buildStatCard(
+            title: 'Stock Transfer',
+            subtitle: 'Material transfer & stock journal',
+            icon: Icons.sync_alt,
+            color: Colors.orange.shade800,
+            onTap: () => setState(() => _selectedTabIndex = 7),
+          ),
+          _buildStatCard(
+            title: 'Jobwork Program',
+            subtitle: 'Knitting, Dyeing & Delivery Challans',
+            icon: Icons.assignment_outlined,
+            color: Colors.teal.shade700,
+            onTap: () => setState(() => _selectedTabIndex = 8),
+          ),
+          _buildStatCard(
+            title: 'Sales Management',
+            subtitle: 'Outward sales & stock deduction',
+            icon: Icons.point_of_sale,
+            color: Colors.purple,
+            onTap: () => setState(() => _selectedTabIndex = 9),
+          ),
+          _buildStatCard(
+            title: 'Proforma Invoice',
+            subtitle: 'Quotation & estimation billing',
+            icon: Icons.receipt_long,
+            color: Colors.blue.shade700,
+            onTap: () => setState(() => _selectedTabIndex = 10),
+          ),
+          _buildStatCard(
+            title: 'Debit Note',
+            subtitle: 'Outward debit voucher management',
+            icon: Icons.reply,
+            color: Colors.blueGrey,
+            onTap: () => setState(() => _selectedTabIndex = 11),
+          ),
+          _buildStatCard(
+            title: 'Credit Note',
+            subtitle: 'Inward credit voucher & returns',
+            icon: Icons.note_alt,
+            color: Colors.cyan.shade700,
+            onTap: () => setState(() => _selectedTabIndex = 12),
+          ),
+          _buildStatCard(
+            title: 'Environment',
+            subtitle: EnvConfig().environment.displayName,
+            icon: Icons.tune,
+            color: AppColors.yellowDark,
+            onTap: () => setState(() => _selectedTabIndex = 13),
+          ),
+        ];
+
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildStatCard(
-                title: 'Admin Users',
-                subtitle: 'Manage roles & permissions',
-                icon: Icons.admin_panel_settings,
-                color: AppColors.primary,
-                onTap: () => setState(() => _selectedTabIndex = 1),
+              Text(
+                'Welcome, ${widget.currentUser?.name ?? "Administrator"}!',
+                style: TextStyle(
+                  fontSize: isMobile ? 20 : 24,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              const SizedBox(width: 16),
-              _buildStatCard(
-                title: 'Godowns',
-                subtitle: 'Manage branches & jobworks',
-                icon: Icons.warehouse,
-                color: Colors.indigo,
-                onTap: () => setState(() => _selectedTabIndex = 2),
+              const SizedBox(height: 8),
+              const Text(
+                'Internal company portal for user management and operations.',
+                style: TextStyle(color: AppColors.textSecondary),
               ),
-              const SizedBox(width: 16),
-              _buildStatCard(
-                title: 'Inventory & Masters',
-                subtitle: 'Parties, Items, UOMs, Per',
-                icon: Icons.account_balance_wallet,
-                color: Colors.teal,
-                onTap: () => setState(() => _selectedTabIndex = 3),
+              const SizedBox(height: 24),
+              Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: cards
+                    .map((card) => SizedBox(width: itemWidth, child: card))
+                    .toList(),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _buildStatCard(
-                title: 'Purchase Entries',
-                subtitle: 'New purchase & stock updates',
-                icon: Icons.shopping_cart,
-                color: Colors.deepOrange,
-                onTap: () => setState(() => _selectedTabIndex = 4),
-              ),
-              const SizedBox(width: 16),
-              _buildStatCard(
-                title: 'Stock Summary',
-                subtitle: 'Tally group & stock summary',
-                icon: Icons.assessment,
-                color: Colors.green.shade700,
-                onTap: () => setState(() => _selectedTabIndex = 5),
-              ),
-              const SizedBox(width: 16),
-              _buildStatCard(
-                title: 'Sales Management',
-                subtitle: 'Outward sales & stock deduction',
-                icon: Icons.point_of_sale,
-                color: Colors.purple,
-                onTap: () => setState(() => _selectedTabIndex = 7),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _buildStatCard(
-                title: 'Debit Note',
-                subtitle: 'Outward debit voucher management',
-                icon: Icons.receipt_long,
-                color: Colors.blueGrey,
-                onTap: () => setState(() => _selectedTabIndex = 8),
-              ),
-              const SizedBox(width: 16),
-              _buildStatCard(
-                title: 'Credit Note',
-                subtitle: 'Inward credit voucher & returns',
-                icon: Icons.note_alt,
-                color: Colors.cyan.shade700,
-                onTap: () => setState(() => _selectedTabIndex = 9),
-              ),
-              const SizedBox(width: 16),
-              _buildStatCard(
-                title: 'Environment',
-                subtitle: EnvConfig().environment.displayName,
-                icon: Icons.hub,
-                color: AppColors.yellowDark,
-                onTap: () => setState(() => _selectedTabIndex = 10),
-              ),
-            ],
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -769,46 +838,44 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 28),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(10),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
+              child: Icon(icon, color: color, size: 28),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                ],
               ),
-              const Icon(Icons.chevron_right, color: Colors.grey),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.grey),
+          ],
         ),
       ),
     );

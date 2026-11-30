@@ -7,6 +7,7 @@ import '../../domain/entities/debit_note_entity.dart';
 import '../controllers/debit_note_controller.dart';
 import '../widgets/debit_note_entry_dialog.dart';
 import '../widgets/debit_note_detail_dialog.dart';
+import '../widgets/debit_note_bill_dialog.dart';
 
 class DebitNotePage extends StatefulWidget {
   const DebitNotePage({super.key});
@@ -19,6 +20,8 @@ class _DebitNotePageState extends State<DebitNotePage> {
   late final DebitNoteController _debitNoteController;
   late final InventoryController _inventoryController;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _horizontalScrollController = ScrollController();
+  final ScrollController _verticalScrollController = ScrollController();
 
   @override
   void initState() {
@@ -35,6 +38,8 @@ class _DebitNotePageState extends State<DebitNotePage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _horizontalScrollController.dispose();
+    _verticalScrollController.dispose();
     super.dispose();
   }
 
@@ -127,44 +132,73 @@ class _DebitNotePageState extends State<DebitNotePage> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 768;
+
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       body: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(isMobile ? 12 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header: Title & New Debit Note Button
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Debit Notes',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Manage debit notes, voucher alterations, and stock deductions',
-                      style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                    ),
-                  ],
-                ),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('New Debit Note'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            if (isMobile)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Debit Notes',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                   ),
-                  onPressed: _openCreateDialog,
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Manage debit notes & stock deductions',
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('New Debit Note'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    ),
+                    onPressed: _openCreateDialog,
+                  ),
+                ],
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Debit Notes',
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Manage debit notes, voucher alterations, and stock deductions',
+                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                  ElevatedButton.icon(
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('New Debit Note'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    ),
+                    onPressed: _openCreateDialog,
+                  ),
+                ],
+              ),
+            const SizedBox(height: 16),
 
             // Filter Bar
             Card(
@@ -174,18 +208,18 @@ class _DebitNotePageState extends State<DebitNotePage> {
                 side: BorderSide(color: Colors.grey.shade200),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(isMobile ? 12 : 16),
                 child: AnimatedBuilder(
                   animation: Listenable.merge([_debitNoteController, _inventoryController]),
                   builder: (context, _) {
                     return Wrap(
-                      spacing: 16,
-                      runSpacing: 12,
+                      spacing: 12,
+                      runSpacing: 10,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         // Search field
                         SizedBox(
-                          width: 260,
+                          width: isMobile ? double.infinity : 260,
                           child: TextField(
                             controller: _searchController,
                             decoration: InputDecoration(
@@ -210,7 +244,7 @@ class _DebitNotePageState extends State<DebitNotePage> {
 
                         // Party Filter
                         SizedBox(
-                          width: 200,
+                          width: isMobile ? double.infinity : 200,
                           child: DropdownButtonFormField<String>(
                             isExpanded: true,
                             value: _debitNoteController.selectedPartyId,
@@ -233,7 +267,7 @@ class _DebitNotePageState extends State<DebitNotePage> {
 
                         // Godown Filter
                         SizedBox(
-                          width: 200,
+                          width: isMobile ? double.infinity : 200,
                           child: DropdownButtonFormField<String>(
                             isExpanded: true,
                             value: _debitNoteController.selectedGodownId,
@@ -325,11 +359,31 @@ class _DebitNotePageState extends State<DebitNotePage> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (isMobile) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            child: Row(
+                              children: [
+                                Icon(Icons.swipe, size: 14, color: Colors.grey.shade600),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Swipe horizontally to view all debit note columns',
+                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         Expanded(
-                          child: SingleChildScrollView(
+                          child: Scrollbar(
+                            controller: _horizontalScrollController,
+                            thumbVisibility: true,
                             child: SingleChildScrollView(
+                              controller: _horizontalScrollController,
                               scrollDirection: Axis.horizontal,
-                              child: DataTable(
+                              child: SingleChildScrollView(
+                                controller: _verticalScrollController,
+                                child: DataTable(
                                 headingRowColor: WidgetStateProperty.all(Colors.grey.shade100),
                                 columnSpacing: 24,
                                 columns: const [
@@ -389,6 +443,16 @@ class _DebitNotePageState extends State<DebitNotePage> {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             IconButton(
+                                              tooltip: 'Print / PDF',
+                                              icon: const Icon(Icons.print_outlined, size: 18, color: AppColors.primary),
+                                              onPressed: () {
+                                                showDialog(
+                                                  context: context,
+                                                  builder: (_) => DebitNoteBillDialog(debitNote: dn),
+                                                );
+                                              },
+                                            ),
+                                            IconButton(
                                               tooltip: 'View Details',
                                               icon: const Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
                                               onPressed: () => _openDetailDialog(dn),
@@ -413,6 +477,7 @@ class _DebitNotePageState extends State<DebitNotePage> {
                             ),
                           ),
                         ),
+                      ),
 
                         // Pagination bar
                         Padding(

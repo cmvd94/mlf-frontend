@@ -168,7 +168,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.text('Admin Management'), findsOneWidget);
+    expect(find.text('Overview Dashboard'), findsOneWidget);
   });
 
   testWidgets('MainLayoutPage at 1024x768 (small desktop)', (tester) async {
@@ -191,7 +191,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.text('Admin Management'), findsOneWidget);
+    expect(find.textContaining('Welcome'), findsOneWidget);
   });
 
   testWidgets('MainLayoutPage at 390x844 (mobile phone view)', (tester) async {
@@ -214,6 +214,6 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.text('Admin Management'), findsOneWidget);
+    expect(find.textContaining('Welcome'), findsOneWidget);
   });
 }

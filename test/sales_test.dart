@@ -165,6 +165,7 @@ class MockSalesRepository implements SalesRepository {
     String? godownId,
     String? itemId,
     String? search,
+    String? saleId,
   }) async {
     return availableStocks;
   }
@@ -265,6 +266,7 @@ void main() {
       final json = {
         '_id': 'sale_1',
         'salesNumber': 'SAL_0001',
+        'invoiceNo': 'INV-86',
         'date': '2026-11-22T00:00:00.000Z',
         'partyId': {'_id': 'party_1', 'name': 'ABC Textiles', 'partyCode': 'PTY_ABC'},
         'companyGodownId': {'_id': 'gd_01', 'name': 'Main Storage Godown', 'godownId': 'GDN_01'},
@@ -299,6 +301,7 @@ void main() {
 
       expect(model.id, 'sale_1');
       expect(model.salesNumber, 'SAL_0001');
+      expect(model.invoiceNo, 'INV-86');
       expect(model.partyName, 'ABC Textiles');
       expect(model.isGstBill, true);
       expect(model.totalAmount, 16520.0);
@@ -490,7 +493,7 @@ void main() {
       expect(find.text('Sale Invoice: SAL_0042'), findsOneWidget);
       expect(find.text('ABC Textiles'), findsOneWidget);
       expect(find.text('Sold Items Breakdown'), findsOneWidget);
-      expect(find.text('Cotton Yarn 40s\n(CY40)'), findsOneWidget);
+      expect(find.text('Cotton Yarn 40s'), findsOneWidget);
       expect(find.text('₹ 17700.00'), findsOneWidget);
     });
   });

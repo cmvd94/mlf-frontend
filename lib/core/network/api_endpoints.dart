@@ -62,6 +62,11 @@ class ApiEndpoints {
   static String updateItem(String id) => '/admin/account-inventory/item/update/$id';
   static String deleteItem(String id) => '/admin/account-inventory/item/delete/$id';
 
+  static const String createHsnCode = '/admin/account-inventory/hsn-code/create';
+  static const String getHsnCodeList = '/admin/account-inventory/hsn-code/list';
+  static String updateHsnCode(String id) => '/admin/account-inventory/hsn-code/update/$id';
+  static String deleteHsnCode(String id) => '/admin/account-inventory/hsn-code/delete/$id';
+
   // Purchase Entries
   static const String createPurchase = '/admin/purchase/create';
   static const String getPurchaseList = '/admin/purchase/list';
@@ -80,6 +85,20 @@ class ApiEndpoints {
   static String getStockTransferById(String id) => '/admin/stock-transfer/$id';
   static String updateStockTransfer(String id) => '/admin/stock-transfer/update/$id';
   static String deleteStockTransfer(String id) => '/admin/stock-transfer/delete/$id';
+
+  // Process Program
+  static const String createProcessProgram = '/admin/process-program/create';
+  static const String getProcessProgramList = '/admin/process-program/list';
+  static String getProcessProgramById(String id) => '/admin/process-program/$id';
+  static String updateProcessProgram(String id) => '/admin/process-program/update/$id';
+  static String deleteProcessProgram(String id) => '/admin/process-program/delete/$id';
+
+  // Delivery Challan (Aliases for backward compatibility)
+  static const String createDeliveryChallan = createProcessProgram;
+  static const String getDeliveryChallanList = getProcessProgramList;
+  static String getDeliveryChallanById(String id) => getProcessProgramById(id);
+  static String updateDeliveryChallan(String id) => updateProcessProgram(id);
+  static String deleteDeliveryChallan(String id) => deleteProcessProgram(id);
 
   // Sales Entries
   static const String createSale = '/admin/sale/create';
@@ -103,4 +122,19 @@ class ApiEndpoints {
   static String getCreditNoteById(String id) => '/admin/credit-note/get-a-credit-note/$id';
   static String updateCreditNote(String id) => '/admin/credit-note/update/$id';
   static String deleteCreditNote(String id) => '/admin/credit-note/delete/$id';
+
+  // Proforma Invoice Entries
+  static const String createProformaInvoice = '/admin/proforma-invoice/create';
+  static const String getProformaInvoiceList = '/admin/proforma-invoice/list';
+  static const String availableStockForProformaInvoice = '/admin/proforma-invoice/available-stock';
+  static String getProformaInvoiceById(String id) => '/admin/proforma-invoice/get-a-proforma-invoice/$id';
+  static String updateProformaInvoice(String id) => '/admin/proforma-invoice/update/$id';
+  static String deleteProformaInvoice(String id) => '/admin/proforma-invoice/delete/$id';
+
+  // Purchase Order Entries
+  static const String createPurchaseOrder = '/admin/purchase-order/create';
+  static const String getPurchaseOrderList = '/admin/purchase-order/list';
+  static String getPurchaseOrderById(String id) => '/admin/purchase-order/get-a-purchase-order/$id';
+  static String updatePurchaseOrder(String id) => '/admin/purchase-order/update/$id';
+  static String deletePurchaseOrder(String id) => '/admin/purchase-order/delete/$id';
 }

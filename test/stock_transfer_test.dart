@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mlf_frontend/core/di/service_locator.dart';
 import 'package:mlf_frontend/core/theme/app_theme.dart';
+import 'package:mlf_frontend/core/widgets/app_popup_select_field.dart';
 import 'package:mlf_frontend/features/admin/domain/entities/godown_entity.dart';
 import 'package:mlf_frontend/features/admin/domain/usecases/create_godown_usecase.dart';
 import 'package:mlf_frontend/features/admin/domain/usecases/delete_godown_usecase.dart';
@@ -460,17 +461,19 @@ void main() {
 
       // Tap the destination godown dropdown to open options
       final destGodownFinder = find.byWidgetPredicate(
-        (w) => w is DropdownButtonFormField<String> &&
-               w.decoration.labelText == 'Destination Godown',
+        (w) => w is AppPopupSelectField<String> &&
+               w.labelText == 'Destination Godown',
       );
-      expect(destGodownFinder, findsOneWidget);
+      expect(destGodownFinder, findsWidgets);
 
-      await tester.tap(destGodownFinder);
+      await tester.tap(destGodownFinder.first);
       await tester.pumpAndSettle();
 
       // Check both Company Godown and Jobwork Godown appear in the destination list
-      expect(find.textContaining('Main Storage Godown (Company)'), findsWidgets);
-      expect(find.textContaining('Shivamurugan Processing Godown (Jobwork)'), findsWidgets);
+      expect(find.textContaining('Main Storage Godown'), findsWidgets);
+      expect(find.textContaining('Company'), findsWidgets);
+      expect(find.textContaining('Shivamurugan Processing Godown'), findsWidgets);
+      expect(find.textContaining('Jobwork'), findsWidgets);
     });
 
     testWidgets('StockTransferDetailDialog displays voucher breakdown', (tester) async {

@@ -4,6 +4,7 @@ import 'package:mlf_frontend/core/constants/app_constants.dart';
 import 'package:mlf_frontend/core/di/service_locator.dart';
 import 'package:mlf_frontend/core/logger/app_logger.dart';
 import 'package:mlf_frontend/core/utils/app_notification.dart';
+import 'package:mlf_frontend/core/widgets/app_popup_select_field.dart';
 import 'package:mlf_frontend/features/inventory/presentation/controllers/inventory_controller.dart';
 import 'package:mlf_frontend/features/stock_transfer/domain/entities/available_stock_entity.dart';
 import '../../domain/entities/debit_note_entity.dart';
@@ -317,11 +318,6 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
           setState(() => _formErrorMessage = 'Row ${i + 1}: Actual Quantity must be greater than 0.');
           return;
         }
-        if (!_isEditMode && row.actualQuantity > row.maxAvailableStock) {
-          setState(() => _formErrorMessage =
-              'Row ${i + 1}: Quantity (${row.actualQuantity}) exceeds available stock (${row.maxAvailableStock}).');
-          return;
-        }
         if (row.uomId == null || row.uomId!.isEmpty) {
           setState(() => _formErrorMessage = 'Row ${i + 1}: Please select a Unit (UOM).');
           return;
@@ -398,18 +394,94 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
   Widget build(BuildContext context) {
     final dateStr =
         '${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}';
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 768;
+
+    final dateField = InkWell(
+      onTap: _selectDate,
+      borderRadius: BorderRadius.circular(8),
+      child: InputDecorator(
+        decoration: const InputDecoration(
+          labelText: 'Date *',
+          prefixIcon: Icon(Icons.calendar_today, size: 18),
+          border: OutlineInputBorder(),
+          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        ),
+        child: Text(dateStr, style: const TextStyle(fontSize: 14)),
+      ),
+    );
+
+    final partyField = AppPopupSelectField<String>(
+      key: ValueKey('dn_party_$_selectedPartyId'),
+      value: _inventoryController.parties.any((p) => p.id == _selectedPartyId)
+          ? _selectedPartyId
+          : null,
+      labelText: 'Party (Customer) *',
+      hintText: 'Select Party',
+      title: 'Select Party (Customer)',
+      headerIcon: Icons.business,
+      prefixIcon: const Icon(Icons.business, size: 18),
+      items: _inventoryController.parties
+          .where((p) => p.isActive || p.id == _selectedPartyId)
+          .map((p) {
+            final tags = <String>[
+              if (p.phoneNumber.isNotEmpty) 'Phone: ${p.phoneNumber}',
+              if (p.gstin.isNotEmpty) 'GSTIN: ${p.gstin}',
+            ];
+            return AppPopupOption<String>(
+              value: p.id,
+              label: p.name,
+              subtitle: p.address.isNotEmpty ? p.address : null,
+              tags: tags.isNotEmpty ? tags : null,
+              icon: Icons.person_outline,
+            );
+          }).toList(),
+      onChanged: (val) => setState(() => _selectedPartyId = val),
+      validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+    );
+
+    final typeField = AppPopupSelectField<String>(
+      key: ValueKey('dn_type_$_selectedTypeId'),
+      value: _inventoryController.salesTypes.any((st) => st.id == _selectedTypeId)
+          ? _selectedTypeId
+          : null,
+      labelText: 'Debit Note Type',
+      hintText: 'Select Type',
+      title: 'Select Debit Note Type',
+      headerIcon: Icons.category,
+      prefixIcon: const Icon(Icons.category, size: 18),
+      items: _inventoryController.salesTypes
+          .where((st) => st.isActive || st.id == _selectedTypeId)
+          .map((st) => AppPopupOption<String>(
+                value: st.id,
+                label: st.name,
+                icon: Icons.category_outlined,
+              ))
+          .toList(),
+      onChanged: (val) => setState(() => _selectedTypeId = val),
+    );
+
+    final dcNoField = TextFormField(
+      controller: _dcNoController,
+      decoration: const InputDecoration(
+        labelText: 'DC Number (Optional)',
+        prefixIcon: Icon(Icons.tag, size: 18),
+        border: OutlineInputBorder(),
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      ),
+    );
 
     return Dialog(
       insetPadding: _isFullScreen
           ? EdgeInsets.zero
-          : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          : EdgeInsets.symmetric(horizontal: isMobile ? 8 : 24, vertical: isMobile ? 12 : 24),
       shape: _isFullScreen
           ? const RoundedRectangleBorder(borderRadius: BorderRadius.zero)
           : RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
         width: _isFullScreen ? MediaQuery.of(context).size.width : 1200,
         height: _isFullScreen ? MediaQuery.of(context).size.height : 850,
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(isMobile ? 12 : 24),
         child: _isInit
             ? const Center(child: CircularProgressIndicator())
             : Form(
@@ -429,7 +501,7 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
                           child: Icon(
                             _isEditMode ? Icons.edit_note : Icons.receipt_long,
                             color: AppColors.primary,
-                            size: 24,
+                            size: isMobile ? 20 : 24,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -441,27 +513,29 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
                                 _isEditMode
                                     ? 'Edit Debit Note: ${widget.debitNoteToEdit!.debitNoteNumber}'
                                     : 'New Debit Note Entry',
-                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                style: TextStyle(fontSize: isMobile ? 16 : 18, fontWeight: FontWeight.bold),
                               ),
-                              const Text(
+                              Text(
                                 'Deducts stock from godown and generates a debit voucher',
-                                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                                style: TextStyle(fontSize: isMobile ? 11 : 12, color: AppColors.textSecondary),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),
                         ),
                         IconButton(
                           tooltip: _isFullScreen ? 'Exit Full Screen' : 'Full Screen',
-                          icon: Icon(_isFullScreen ? Icons.fullscreen_exit : Icons.fullscreen),
+                          icon: Icon(_isFullScreen ? Icons.fullscreen_exit : Icons.fullscreen, size: 20),
                           onPressed: () => setState(() => _isFullScreen = !_isFullScreen),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.close, size: 20),
                           onPressed: () => Navigator.pop(context),
                         ),
                       ],
                     ),
-                    const Divider(height: 20),
+                    const Divider(height: 18),
 
                     // Error Banner if present
                     if (_formErrorMessage != null) ...[
@@ -492,100 +566,34 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
                       const SizedBox(height: 12),
                     ],
 
-                    // Top Bar Fields
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Date selector
-                        Expanded(
-                          flex: 2,
-                          child: InkWell(
-                            onTap: _selectDate,
-                            borderRadius: BorderRadius.circular(8),
-                            child: InputDecorator(
-                              decoration: const InputDecoration(
-                                labelText: 'Date *',
-                                prefixIcon: Icon(Icons.calendar_today, size: 18),
-                                border: OutlineInputBorder(),
-                                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              ),
-                              child: Text(dateStr, style: const TextStyle(fontSize: 14)),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-
-                        // Party Selector
-                        Expanded(
-                          flex: 4,
-                          child: DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            value: _inventoryController.parties.any((p) => p.id == _selectedPartyId)
-                                ? _selectedPartyId
-                                : null,
-                            decoration: const InputDecoration(
-                              labelText: 'Party (Customer) *',
-                              prefixIcon: Icon(Icons.business, size: 18),
-                              border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            ),
-                            items: _inventoryController.parties
-                                .where((p) => p.isActive || p.id == _selectedPartyId)
-                                .map((p) => DropdownMenuItem(
-                                      value: p.id,
-                                      child: Text(
-                                        p.partyCode.isNotEmpty ? '${p.name} (${p.partyCode})' : p.name,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ))
-                                .toList(),
-                            onChanged: (val) => setState(() => _selectedPartyId = val),
-                            validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-
-                        // Sales Type Selector
-                        Expanded(
-                          flex: 3,
-                          child: DropdownButtonFormField<String>(
-                            isExpanded: true,
-                            value: _inventoryController.salesTypes.any((st) => st.id == _selectedTypeId)
-                                ? _selectedTypeId
-                                : null,
-                            decoration: const InputDecoration(
-                              labelText: 'Debit Note Type',
-                              prefixIcon: Icon(Icons.category, size: 18),
-                              border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            ),
-                            items: _inventoryController.salesTypes
-                                .where((st) => st.isActive || st.id == _selectedTypeId)
-                                .map((st) => DropdownMenuItem(
-                                      value: st.id,
-                                      child: Text(st.name, overflow: TextOverflow.ellipsis),
-                                    ))
-                                .toList(),
-                            onChanged: (val) => setState(() => _selectedTypeId = val),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-
-                        // Common DC No
-                        Expanded(
-                          flex: 3,
-                          child: TextFormField(
-                            controller: _dcNoController,
-                            decoration: const InputDecoration(
-                              labelText: 'DC Number (Optional)',
-                              prefixIcon: Icon(Icons.tag, size: 18),
-                              border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    // Top Bar Fields: Responsive on Mobile vs Desktop
+                    if (isMobile) ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: dateField),
+                          const SizedBox(width: 10),
+                          Expanded(child: typeField),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      partyField,
+                      const SizedBox(height: 12),
+                      dcNoField,
+                    ] else ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 2, child: dateField),
+                          const SizedBox(width: 12),
+                          Expanded(flex: 4, child: partyField),
+                          const SizedBox(width: 12),
+                          Expanded(flex: 3, child: typeField),
+                          const SizedBox(width: 12),
+                          Expanded(flex: 3, child: dcNoField),
+                        ],
+                      ),
+                    ],
 
                     const SizedBox(height: 16),
                     Row(
@@ -650,145 +658,271 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
 
                     const SizedBox(height: 14),
 
-                    // Bottom: GST & Remarks & Grand Total
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Left: GST controls & Notes
-                        Expanded(
-                          flex: 3,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    // Bottom: GST & Remarks & Grand Total - Responsive for Mobile vs Desktop
+                    if (isMobile) ...[
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Row(
-                                children: [
-                                  Checkbox(
-                                    value: _isGstBill,
-                                    activeColor: AppColors.primary,
-                                    onChanged: (val) => setState(() => _isGstBill = val ?? false),
-                                  ),
-                                  const Text('Enable GST Calculation', style: TextStyle(fontWeight: FontWeight.w600)),
-                                  if (_isGstBill) ...[
-                                    const SizedBox(width: 16),
-                                    DropdownButton<double>(
-                                      value: _selectedGstPercentage,
-                                      underline: const SizedBox(),
-                                      items: _gstOptions.map((pct) => DropdownMenuItem(
-                                            value: pct,
-                                            child: Text('$pct% GST'),
-                                          )).toList(),
-                                      onChanged: (val) {
-                                        if (val != null) setState(() => _selectedGstPercentage = val);
-                                      },
-                                    ),
-                                  ],
-                                ],
+                              Checkbox(
+                                value: _isGstBill,
+                                activeColor: AppColors.primary,
+                                onChanged: (val) => setState(() => _isGstBill = val ?? false),
                               ),
-                              const SizedBox(height: 8),
-                              TextFormField(
-                                controller: _notesController,
-                                maxLines: 2,
-                                decoration: const InputDecoration(
-                                  labelText: 'Notes / Remarks / Narration',
-                                  border: OutlineInputBorder(),
-                                  contentPadding: EdgeInsets.all(10),
-                                ),
-                              ),
+                              const Text('Enable GST Calculation', style: TextStyle(fontWeight: FontWeight.w600)),
                             ],
                           ),
+                          if (_isGstBill) ...[
+                            DropdownButton<double>(
+                              value: _selectedGstPercentage,
+                              underline: const SizedBox(),
+                              items: _gstOptions.map((pct) => DropdownMenuItem(
+                                    value: pct,
+                                    child: Text('$pct% GST'),
+                                  )).toList(),
+                              onChanged: (val) {
+                                if (val != null) setState(() => _selectedGstPercentage = val);
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _notesController,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Notes / Remarks / Narration',
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.all(10),
                         ),
-
-                        const SizedBox(width: 24),
-
-                        // Right: Calculation Summary Box
-                        Container(
-                          width: 280,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.grey.shade300),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade50,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Sub Total:', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                                Text(
+                                  '₹ ${_estimatedSubTotal.toStringAsFixed(2)}',
+                                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                            if (_isGstBill) ...[
+                              const SizedBox(height: 6),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Expanded(
-                                    child: Text('Sub Total:', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                                  ),
+                                  Text('GST (${_selectedGstPercentage.toStringAsFixed(0)}%):',
+                                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                                   Text(
-                                    '₹ ${_estimatedSubTotal.toStringAsFixed(2)}',
-                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                    '₹ ${((_estimatedSubTotal * _selectedGstPercentage) / 100).toStringAsFixed(2)}',
+                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                                   ),
                                 ],
                               ),
-                              if (_isGstBill) ...[
-                                const SizedBox(height: 6),
+                            ],
+                            const Divider(height: 16),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Grand Total:',
+                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                                Text(
+                                  '₹ ${_estimatedTotalAmount.toStringAsFixed(2)}',
+                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primary),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Left: GST controls & Notes
+                          Expanded(
+                            flex: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Checkbox(
+                                      value: _isGstBill,
+                                      activeColor: AppColors.primary,
+                                      onChanged: (val) => setState(() => _isGstBill = val ?? false),
+                                    ),
+                                    const Text('Enable GST Calculation', style: TextStyle(fontWeight: FontWeight.w600)),
+                                    if (_isGstBill) ...[
+                                      const SizedBox(width: 16),
+                                      DropdownButton<double>(
+                                        value: _selectedGstPercentage,
+                                        underline: const SizedBox(),
+                                        items: _gstOptions.map((pct) => DropdownMenuItem(
+                                              value: pct,
+                                              child: Text('$pct% GST'),
+                                            )).toList(),
+                                        onChanged: (val) {
+                                          if (val != null) setState(() => _selectedGstPercentage = val);
+                                        },
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _notesController,
+                                  maxLines: 2,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Notes / Remarks / Narration',
+                                    border: OutlineInputBorder(),
+                                    contentPadding: EdgeInsets.all(10),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(width: 24),
+
+                          // Right: Calculation Summary Box
+                          Container(
+                            width: 280,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Expanded(
-                                      child: Text('GST (${_selectedGstPercentage.toStringAsFixed(0)}%):',
-                                          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                                    const Expanded(
+                                      child: Text('Sub Total:', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                                     ),
                                     Text(
-                                      '₹ ${((_estimatedSubTotal * _selectedGstPercentage) / 100).toStringAsFixed(2)}',
-                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                      '₹ ${_estimatedSubTotal.toStringAsFixed(2)}',
+                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                    ),
+                                  ],
+                                ),
+                                if (_isGstBill) ...[
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text('GST (${_selectedGstPercentage.toStringAsFixed(0)}%):',
+                                            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                                      ),
+                                      Text(
+                                        '₹ ${((_estimatedSubTotal * _selectedGstPercentage) / 100).toStringAsFixed(2)}',
+                                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                const Divider(height: 16),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Expanded(
+                                      child: Text('Grand Total:',
+                                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                                    ),
+                                    Text(
+                                      '₹ ${_estimatedTotalAmount.toStringAsFixed(2)}',
+                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primary),
                                     ),
                                   ],
                                 ),
                               ],
-                              const Divider(height: 16),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Expanded(
-                                    child: Text('Grand Total:',
-                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primary)),
-                                  ),
-                                  Text(
-                                    '₹ ${_estimatedTotalAmount.toStringAsFixed(2)}',
-                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.primary),
-                                  ),
-                                ],
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
 
                     const SizedBox(height: 16),
 
-                    // Actions Bottom
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        OutlinedButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Cancel'),
-                        ),
-                        const SizedBox(width: 12),
-                        ElevatedButton.icon(
-                          icon: _debitNoteController.isSaving
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.check, size: 18),
-                          label: Text(_isEditMode ? 'Update Debit Note' : 'Record Debit Note'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                    // Actions Bottom: Responsive for Mobile
+                    if (isMobile)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.pop(context),
+                              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12)),
+                              child: const Text('Cancel'),
+                            ),
                           ),
-                          onPressed: _debitNoteController.isSaving ? null : _handleSubmit,
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              icon: _debitNoteController.isSaving
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    )
+                                  : const Icon(Icons.check, size: 16),
+                              label: Text(_isEditMode ? 'Update' : 'Record Note'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                              ),
+                              onPressed: _debitNoteController.isSaving ? null : _handleSubmit,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Cancel'),
+                          ),
+                          const SizedBox(width: 12),
+                          ElevatedButton.icon(
+                            icon: _debitNoteController.isSaving
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.check, size: 18),
+                            label: Text(_isEditMode ? 'Update Debit Note' : 'Record Debit Note'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                            ),
+                            onPressed: _debitNoteController.isSaving ? null : _handleSubmit,
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -802,6 +936,31 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
     final availableStocksForItem = _debitNoteController.availableStocks
         .where((s) => s.itemId == row.itemId && (s.currentStock > 0 || s.godownStockId == row.godownStockId))
         .toList();
+
+    if (widget.debitNoteToEdit != null && row.godownStockId != null && !availableStocksForItem.any((s) => s.godownStockId == row.godownStockId)) {
+      final orig = widget.debitNoteToEdit!.items.where((it) => it.godownStockId == row.godownStockId).firstOrNull;
+      if (orig != null) {
+        availableStocksForItem.add(AvailableStockEntity(
+          godownStockId: orig.godownStockId,
+          godownId: orig.godownId,
+          godownName: orig.godownName,
+          companyGodownId: orig.companyGodownId ?? '',
+          companyGodownName: orig.companyGodownName,
+          itemId: orig.itemId,
+          itemName: orig.itemName,
+          itemCode: orig.itemCode,
+          dcNo: orig.dcNo,
+          lotNo: orig.lotNo,
+          currentStock: orig.actualQuantity,
+          rate: orig.rate,
+          uomId: orig.uomId,
+          uomSymbol: orig.uomSymbol,
+          uomQuantity: orig.uomQuantity,
+          perId: orig.perId,
+          perSymbol: orig.perSymbol,
+        ));
+      }
+    }
 
     double multiplier = 1.0;
     if (row.perId != null) {
@@ -819,22 +978,28 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
         DataCell(
           SizedBox(
             width: 180,
-            child: DropdownButtonFormField<String>(
-              isExpanded: true,
+            child: AppPopupSelectField<String>(
+              key: ValueKey('dn_row_item_${idx}_${row.itemId}'),
               value: _inventoryController.items.any((it) => it.id == row.itemId) ? row.itemId : null,
-              decoration: const InputDecoration(
-                hintText: 'Select Item',
-                border: OutlineInputBorder(),
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              ),
+              hintText: 'Select Item',
+              title: 'Select Item',
+              headerIcon: Icons.inventory_2_outlined,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               items: _inventoryController.items
                   .where((it) => it.isActive || it.id == row.itemId)
-                  .map((it) => DropdownMenuItem(
-                        value: it.id,
-                        child: Text(it.name, overflow: TextOverflow.ellipsis),
-                      ))
-                  .toList(),
+                  .map((it) {
+                    final tags = <String>[
+                      'Stock: ${it.currentStock.toStringAsFixed(it.currentStock.truncateToDouble() == it.currentStock ? 0 : 2)} ${it.defaultUom?.symbol ?? ""}',
+                      if (it.itemGroup?.name != null && it.itemGroup!.name.isNotEmpty) 'Group: ${it.itemGroup!.name}',
+                    ];
+                    return AppPopupOption<String>(
+                      value: it.id,
+                      label: it.name,
+                      tags: tags,
+                      icon: Icons.inventory_2_outlined,
+                    );
+                  }).toList(),
               onChanged: (val) => _onItemChanged(row, val),
             ),
           ),
@@ -843,23 +1008,30 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
         DataCell(
           SizedBox(
             width: 220,
-            child: DropdownButtonFormField<String>(
-              isExpanded: true,
+            child: AppPopupSelectField<String>(
+              key: ValueKey('dn_row_stock_${idx}_${row.godownStockId}'),
               value: availableStocksForItem.any((s) => s.godownStockId == row.godownStockId)
                   ? row.godownStockId
                   : null,
-              decoration: const InputDecoration(
-                hintText: 'Select Batch',
-                border: OutlineInputBorder(),
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              ),
+              hintText: 'Select Batch',
+              title: 'Select Godown Batch',
+              headerIcon: Icons.warehouse_outlined,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               items: availableStocksForItem.map((s) {
-                final batchLabel = s.lotNo.isNotEmpty ? 'Lot: ${s.lotNo}' : (s.dcNo.isNotEmpty ? 'DC: ${s.dcNo}' : 'Batch');
-                final text = '$batchLabel | ${s.godownName} (${s.currentStock} ${s.uomSymbol})';
-                return DropdownMenuItem(
+                final batchLabel = s.lotNo.isNotEmpty ? 'Lot: ${s.lotNo}' : (s.dcNo.isNotEmpty ? 'DC: ${s.dcNo}' : '');
+                final stockStr = s.uomQuantity > 0 && s.uomSymbol.isNotEmpty && s.perSymbol.isNotEmpty
+                    ? '${s.uomQuantity.toStringAsFixed(s.uomQuantity.truncateToDouble() == s.uomQuantity ? 0 : 2)} ${s.uomSymbol} • ${s.currentStock.toStringAsFixed(s.currentStock.truncateToDouble() == s.currentStock ? 0 : 2)} ${s.perSymbol}'
+                    : '${s.currentStock.toStringAsFixed(s.currentStock.truncateToDouble() == s.currentStock ? 0 : 2)} ${s.perSymbol.isNotEmpty ? s.perSymbol : s.uomSymbol}';
+                final tags = <String>[
+                  'Stock: $stockStr',
+                  if (batchLabel.isNotEmpty) batchLabel,
+                ];
+                return AppPopupOption<String>(
                   value: s.godownStockId,
-                  child: Text(text, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                  label: s.godownName,
+                  tags: tags,
+                  icon: Icons.warehouse_outlined,
                 );
               }).toList(),
               onChanged: (val) => _onStockBatchSelected(row, val),
@@ -885,20 +1057,20 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
         DataCell(
           SizedBox(
             width: 100,
-            child: DropdownButtonFormField<String>(
-              isExpanded: true,
+            child: AppPopupSelectField<String>(
+              key: ValueKey('dn_row_uom_${idx}_${row.uomId}'),
               value: _inventoryController.uoms.any((u) => u.id == row.uomId) ? row.uomId : null,
-              decoration: const InputDecoration(
-                hintText: 'Select UOM',
-                border: OutlineInputBorder(),
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              ),
+              hintText: 'Select UOM',
+              title: 'Select Unit of Measure',
+              headerIcon: Icons.straighten_rounded,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               items: _inventoryController.uoms
                   .where((u) => u.isActive || u.id == row.uomId)
-                  .map((u) => DropdownMenuItem(
+                  .map((u) => AppPopupOption<String>(
                         value: u.id,
-                        child: Text(u.symbol, overflow: TextOverflow.ellipsis),
+                        label: u.symbol.isNotEmpty ? u.symbol : u.name,
+                        subtitle: u.name != u.symbol ? u.name : null,
                       ))
                   .toList(),
               onChanged: (val) => setState(() => row.uomId = val),
@@ -980,19 +1152,20 @@ class _DebitNoteEntryDialogState extends State<DebitNoteEntryDialog> {
         DataCell(
           SizedBox(
             width: 100,
-            child: DropdownButtonFormField<String>(
-              isExpanded: true,
+            child: AppPopupSelectField<String>(
+              key: ValueKey('dn_row_per_${idx}_${row.perId}'),
               value: _inventoryController.perUnits.any((p) => p.id == row.perId) ? row.perId : null,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              ),
+              hintText: 'Per',
+              title: 'Select Pricing Unit (Per)',
+              headerIcon: Icons.sell_outlined,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               items: _inventoryController.perUnits
                   .where((p) => p.isActive || p.id == row.perId)
-                  .map((p) => DropdownMenuItem(
+                  .map((p) => AppPopupOption<String>(
                         value: p.id,
-                        child: Text(p.symbol.isNotEmpty ? p.symbol : p.name, overflow: TextOverflow.ellipsis),
+                        label: p.symbol.isNotEmpty ? p.symbol : p.name,
+                        subtitle: p.name != p.symbol ? p.name : null,
                       ))
                   .toList(),
               onChanged: (val) => setState(() => row.perId = val),

@@ -10,12 +10,14 @@ class GodownFormDialog extends StatefulWidget {
   final GodownController controller;
   final GodownEntity? godownToEdit;
   final GodownType? defaultType;
+  final bool isSuperAdmin;
 
   const GodownFormDialog({
     super.key,
     required this.controller,
     this.godownToEdit,
     this.defaultType,
+    this.isSuperAdmin = true,
   });
 
   bool get isEditing => godownToEdit != null;
@@ -31,6 +33,9 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
   late final TextEditingController _godownIdController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _pincodeController;
+  late final TextEditingController _addressController;
+  late final TextEditingController _gstinController;
+  late final TextEditingController _phoneNumberController;
 
   late GodownType _selectedType;
   late bool _isActive;
@@ -103,8 +108,18 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
     _godownIdController = TextEditingController(text: godown?.godownId ?? '');
     _descriptionController = TextEditingController(text: godown?.description ?? '');
     _pincodeController = TextEditingController(text: godown?.pincode ?? '641001');
+    _addressController = TextEditingController(text: godown?.address ?? '');
+    _gstinController = TextEditingController(text: godown?.gstin ?? '');
+    _phoneNumberController = TextEditingController(text: godown?.phoneNumber ?? '');
 
-    _selectedType = godown?.type ?? widget.defaultType ?? GodownType.companyGodown;
+    final allowedTypes = widget.isSuperAdmin
+        ? GodownType.values
+        : [GodownType.jobworkGodown];
+    final requestedType =
+        godown?.type ?? widget.defaultType ?? (widget.isSuperAdmin ? GodownType.companyGodown : GodownType.jobworkGodown);
+    _selectedType = allowedTypes.contains(requestedType)
+        ? requestedType
+        : GodownType.jobworkGodown;
     _isActive = godown?.isActive ?? true;
 
     if (godown != null) {
@@ -143,6 +158,9 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
     _godownIdController.dispose();
     _descriptionController.dispose();
     _pincodeController.dispose();
+    _addressController.dispose();
+    _gstinController.dispose();
+    _phoneNumberController.dispose();
     super.dispose();
   }
 
@@ -220,6 +238,9 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
               : null,
           type: _selectedType,
           description: _descriptionController.text.trim(),
+          address: _addressController.text.trim(),
+          gstin: _gstinController.text.trim(),
+          phoneNumber: _phoneNumberController.text.trim(),
           isActive: _isActive,
           godownManagerId: isJobwork ? null : _selectedManagerId,
           clearGodownManager: isJobwork || _selectedManagerId == null,
@@ -241,6 +262,9 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
           state: _selectedState!,
           district: _selectedDistrict!,
           pincode: _pincodeController.text.trim(),
+          address: _addressController.text.trim(),
+          gstin: _gstinController.text.trim(),
+          phoneNumber: _phoneNumberController.text.trim(),
           godownManagerId: isJobwork ? null : _selectedManagerId,
           supervisorId: isJobwork ? null : _selectedSupervisorIds,
           assistantId: isJobwork ? null : _selectedAssistantIds,
@@ -296,7 +320,7 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
         DropdownMenuItem(
           value: _selectedManagerId,
           child: Text(
-            current != null ? '${current.name} (${current.employeeId})' : 'Assigned Manager',
+            current != null ? current.name : 'Assigned Manager',
           ),
         ),
       );
@@ -305,7 +329,7 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
       managerItems.add(
         DropdownMenuItem(
           value: m.id,
-          child: Text('${m.name} (${m.employeeId})'),
+          child: Text(m.name),
         ),
       );
     }
@@ -323,7 +347,7 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
         DropdownMenuItem(
           value: _selectedBillingUserId,
           child: Text(
-            current != null ? '${current.name} (${current.employeeId})' : 'Assigned Billing User',
+            current != null ? current.name : 'Assigned Billing User',
           ),
         ),
       );
@@ -332,7 +356,7 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
       billingItems.add(
         DropdownMenuItem(
           value: b.id,
-          child: Text('${b.name} (${b.employeeId})'),
+          child: Text(b.name),
         ),
       );
     }
@@ -485,28 +509,35 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
                                   labelText: 'Godown Type *',
                                   prefixIcon: Icon(Icons.category, size: 20),
                                 ),
-                                items: GodownType.values.map((type) {
+                                items: (widget.isSuperAdmin
+                                        ? GodownType.values
+                                        : [GodownType.jobworkGodown])
+                                    .map((type) {
                                   return DropdownMenuItem(
                                     value: type,
                                     child: Text(type.label),
                                   );
                                 }).toList(),
-                                onChanged: (val) {
-                                  if (val != null) {
-                                    setState(() {
-                                      _selectedType = val;
-                                      if (val == GodownType.jobworkGodown) {
-                                        _selectedManagerId = null;
-                                        _selectedBillingUserId = null;
-                                        _selectedSupervisorIds.clear();
-                                        _selectedAssistantIds.clear();
+                                onChanged: widget.isSuperAdmin
+                                    ? (val) {
+                                        if (val != null) {
+                                          setState(() {
+                                            _selectedType = val;
+                                            if (val ==
+                                                GodownType.jobworkGodown) {
+                                              _selectedManagerId = null;
+                                              _selectedBillingUserId = null;
+                                              _selectedSupervisorIds.clear();
+                                              _selectedAssistantIds.clear();
+                                            }
+                                          });
+                                          if (val ==
+                                              GodownType.companyGodown) {
+                                            _loadEligibleAdmins();
+                                          }
+                                        }
                                       }
-                                    });
-                                    if (val == GodownType.companyGodown) {
-                                      _loadEligibleAdmins();
-                                    }
-                                  }
-                                },
+                                    : null,
                               ),
                             ),
                           ],
@@ -561,6 +592,48 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
                             hintText: 'Notes regarding location, capacity, or jobwork client',
                             prefixIcon: Icon(Icons.notes, size: 20),
                           ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Address
+                        TextFormField(
+                          controller: _addressController,
+                          maxLines: 2,
+                          decoration: const InputDecoration(
+                            labelText: 'Address (Jobwork / Godown)',
+                            hintText: 'Enter street address, building, premises',
+                            prefixIcon: Icon(Icons.location_on_outlined, size: 20),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // GST Details & Phone Number
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                controller: _gstinController,
+                                textCapitalization: TextCapitalization.characters,
+                                decoration: const InputDecoration(
+                                  labelText: 'GSTIN / GST Details',
+                                  hintText: 'e.g. 33AAAAA0000A1Z5',
+                                  prefixIcon: Icon(Icons.badge_outlined, size: 20),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: TextFormField(
+                                controller: _phoneNumberController,
+                                keyboardType: TextInputType.phone,
+                                decoration: const InputDecoration(
+                                  labelText: 'Phone Number',
+                                  hintText: 'e.g. 9876543210',
+                                  prefixIcon: Icon(Icons.phone_outlined, size: 20),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 20),
 
@@ -993,7 +1066,7 @@ class _GodownFormDialogState extends State<GodownFormDialog> {
               children: available.map((admin) {
                 final isSelected = selectedIds.contains(admin.id);
                 return FilterChip(
-                  label: Text('${admin.name} (${admin.employeeId})'),
+                  label: Text(admin.name),
                   selected: isSelected,
                   selectedColor: color.withOpacity(0.18),
                   checkmarkColor: color,

@@ -7,6 +7,7 @@ import '../../domain/entities/stock_transfer_entity.dart';
 import '../controllers/stock_transfer_controller.dart';
 import '../widgets/stock_transfer_entry_dialog.dart';
 import '../widgets/stock_transfer_detail_dialog.dart';
+import '../widgets/stock_transfer_challan_dialog.dart';
 
 class StockTransferPage extends StatefulWidget {
   const StockTransferPage({super.key});
@@ -19,6 +20,8 @@ class _StockTransferPageState extends State<StockTransferPage> {
   late final StockTransferController _controller;
   late final GodownController _godownController;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _horizontalScrollController = ScrollController();
+  final ScrollController _verticalScrollController = ScrollController();
 
   @override
   void initState() {
@@ -37,6 +40,8 @@ class _StockTransferPageState extends State<StockTransferPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _horizontalScrollController.dispose();
+    _verticalScrollController.dispose();
     super.dispose();
   }
 
@@ -78,6 +83,13 @@ class _StockTransferPageState extends State<StockTransferPage> {
         onEdit: () => _openEditDialog(st),
         onDelete: () => _confirmDelete(st),
       ),
+    );
+  }
+
+  void _openChallanDialog(StockTransferEntity st) {
+    showDialog(
+      context: context,
+      builder: (_) => StockTransferChallanDialog(transfer: st),
     );
   }
 
@@ -134,19 +146,21 @@ class _StockTransferPageState extends State<StockTransferPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 700;
+
     return AnimatedBuilder(
       animation: Listenable.merge([_controller, _godownController]),
       builder: (context, _) {
         return Scaffold(
           backgroundColor: Colors.grey.shade50,
           body: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: EdgeInsets.all(isMobile ? 12.0 : 16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildHeader(),
+                _buildHeader(isMobile),
                 const SizedBox(height: 12),
-                _buildFilterBar(),
+                _buildFilterBar(isMobile),
                 const SizedBox(height: 12),
                 if (_controller.errorMessage != null)
                   Container(
@@ -179,7 +193,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
                       ? const Center(child: CircularProgressIndicator())
                       : _controller.transfers.isEmpty
                           ? _buildEmptyState()
-                          : _buildTransfersTable(),
+                          : _buildTransfersTable(isMobile),
                 ),
                 if (_controller.pagination.totalPages > 1) _buildPagination(),
               ],
@@ -190,7 +204,39 @@ class _StockTransferPageState extends State<StockTransferPage> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(bool isMobile) {
+    if (isMobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Stock Transfer',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Stock Journal • Transfer of Materials (Source ➔ Destination)',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            ),
+            onPressed: _openCreateDialog,
+            icon: const Icon(Icons.add, size: 20),
+            label: const Text('New Stock Transfer', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      );
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -230,7 +276,73 @@ class _StockTransferPageState extends State<StockTransferPage> {
     );
   }
 
-  Widget _buildFilterBar() {
+  Widget _buildFilterBar(bool isMobile) {
+    if (isMobile) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
+          children: [
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search by Voucher, DC, Lot...',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        onPressed: () {
+                          _searchController.clear();
+                          _controller.setSearchQuery(null);
+                        },
+                      )
+                    : null,
+                isDense: true,
+                border: const OutlineInputBorder(),
+              ),
+              onSubmitted: (val) => _controller.setSearchQuery(val.trim().isEmpty ? null : val.trim()),
+            ),
+            if (_godownController.godowns.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String?>(
+                      value: _controller.selectedGodownId,
+                      isDense: true,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Filter by Godown',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('All Godowns', style: TextStyle(fontSize: 13))),
+                        ..._godownController.godowns.map(
+                          (g) => DropdownMenuItem(value: g.id, child: Text(g.name, style: const TextStyle(fontSize: 13))),
+                        ),
+                      ],
+                      onChanged: (val) => _controller.setGodownFilter(val),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Refresh',
+                    icon: const Icon(Icons.refresh, color: AppColors.primary),
+                    onPressed: () => _controller.fetchStockTransfers(page: 1, reset: true),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -322,17 +434,41 @@ class _StockTransferPageState extends State<StockTransferPage> {
     );
   }
 
-  Widget _buildTransfersTable() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: SingleChildScrollView(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
+  Widget _buildTransfersTable(bool isMobile) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isMobile) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                Icon(Icons.swipe, size: 14, color: Colors.grey.shade600),
+                const SizedBox(width: 4),
+                Text(
+                  'Swipe horizontally to view all transfer details',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+                ),
+              ],
+            ),
+          ),
+        ],
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Scrollbar(
+              controller: _horizontalScrollController,
+              thumbVisibility: isMobile,
+              child: SingleChildScrollView(
+                controller: _horizontalScrollController,
+                scrollDirection: Axis.horizontal,
+                child: SingleChildScrollView(
+                  controller: _verticalScrollController,
+                  child: DataTable(
             headingRowColor: MaterialStateProperty.all(Colors.grey.shade100),
             columns: const [
               DataColumn(label: Text('Voucher #', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -341,7 +477,6 @@ class _StockTransferPageState extends State<StockTransferPage> {
               DataColumn(label: Text('Destination (Production)', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green))),
               DataColumn(label: Text('Source Qty', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('Dest Qty', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataColumn(label: Text('Narration', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('Actions', style: TextStyle(fontWeight: FontWeight.bold))),
             ],
             rows: _controller.transfers.map((st) {
@@ -362,9 +497,40 @@ class _StockTransferPageState extends State<StockTransferPage> {
               return DataRow(
                 cells: [
                   DataCell(
-                    Text(
-                      st.transferNumber,
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+                    InkWell(
+                      onTap: () => _openChallanDialog(st),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            st.transferNumber,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.primary,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                          if (st.isGst) ...[
+                            const SizedBox(width: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: Colors.green.shade400, width: 0.8),
+                              ),
+                              child: Text(
+                                'GST',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green.shade800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                   DataCell(Text(formattedDate)),
@@ -401,22 +567,17 @@ class _StockTransferPageState extends State<StockTransferPage> {
                     ),
                   ),
                   DataCell(
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 160),
-                      child: Text(
-                        st.narration.isNotEmpty ? st.narration : '-',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                      ),
-                    ),
-                  ),
-                  DataCell(
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
+                          tooltip: 'Print Delivery Challan',
+                          icon: const Icon(Icons.print_outlined, color: AppColors.primary, size: 20),
+                          onPressed: () => _openChallanDialog(st),
+                        ),
+                        IconButton(
                           tooltip: 'View Voucher Details',
-                          icon: const Icon(Icons.visibility, color: AppColors.primary, size: 20),
+                          icon: const Icon(Icons.visibility, color: AppColors.primaryLight, size: 20),
                           onPressed: () => _openDetailDialog(st),
                         ),
                         IconButton(
@@ -438,7 +599,11 @@ class _StockTransferPageState extends State<StockTransferPage> {
           ),
         ),
       ),
-    );
+    ),
+  ),
+),
+],
+);
   }
 
   Widget _buildPagination() {
