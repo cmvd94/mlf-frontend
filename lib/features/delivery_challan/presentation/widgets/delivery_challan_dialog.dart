@@ -81,10 +81,23 @@ class DeliveryChallanDialog extends StatelessWidget {
   }
 
   Widget _buildTopBar(BuildContext context) {
-    final isKnitting = challan.type == ProcessProgramType.knittingProgram;
-    final previewTitle = isKnitting
-        ? (challan.isGst ? 'Knitting Program Preview (GST)' : 'Knitting Program Preview')
+    final isProcess = challan.type.isProcessProgram;
+    final previewTitle = isProcess
+        ? (challan.isGst ? '${challan.type.label} Preview (GST)' : '${challan.type.label} Preview')
         : (challan.isGst ? 'Delivery Challan Preview (GST)' : 'Delivery Challan Preview');
+
+    IconData topIcon;
+    switch (challan.type) {
+      case ProcessProgramType.deliveryChallan:
+        topIcon = Icons.local_shipping_outlined;
+        break;
+      case ProcessProgramType.knittingProgram:
+        topIcon = Icons.precision_manufacturing_outlined;
+        break;
+      case ProcessProgramType.dyeingProgram:
+        topIcon = Icons.color_lens_outlined;
+        break;
+    }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -101,7 +114,7 @@ class DeliveryChallanDialog extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Icon(
-              isKnitting ? Icons.precision_manufacturing_outlined : Icons.local_shipping_outlined,
+              topIcon,
               color: AppColors.primary,
               size: 20,
             ),
@@ -123,7 +136,7 @@ class DeliveryChallanDialog extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             ),
             icon: const Icon(Icons.print, size: 18),
-            label: Text(isKnitting ? 'Print Program' : 'Print Challan'),
+            label: Text(isProcess ? 'Print Program' : 'Print Challan'),
             onPressed: () => _printDocument(),
           ),
           const SizedBox(width: 8),
@@ -143,7 +156,8 @@ class DeliveryChallanDialog extends StatelessWidget {
   }
 
   Widget _buildChallanDocument() {
-    final isKnitting = challan.type == ProcessProgramType.knittingProgram;
+    final isProcess = challan.type.isProcessProgram;
+    final defaultUnitName = challan.type == ProcessProgramType.dyeingProgram ? 'Dyeing Unit' : 'Knitting Unit';
     final localDate = challan.date.toLocal();
     final dateStr = '${localDate.day}/${localDate.month}/${localDate.year}';
     final isTax = challan.isGst;
@@ -160,10 +174,10 @@ class DeliveryChallanDialog extends StatelessWidget {
     final sourcePhone = challan.consignor.phone;
     final sourceState = challan.consignor.state.isNotEmpty ? challan.consignor.state.toUpperCase() : 'TAMILNADU';
 
-    // Knitting details
+    // Process / Knitting / Dyeing details
     final knitterName = (challan.knittingDetails?.knitterName.isNotEmpty == true)
         ? challan.knittingDetails!.knitterName
-        : (destGodownName.isNotEmpty ? destGodownName : 'Knitting Unit');
+        : (destGodownName.isNotEmpty ? destGodownName : defaultUnitName);
     final knitterAddress = (challan.knittingDetails?.address.isNotEmpty == true)
         ? challan.knittingDetails!.address
         : destAddress;
@@ -175,6 +189,7 @@ class DeliveryChallanDialog extends StatelessWidget {
         : destGstin;
     final orderNo = challan.knittingDetails?.orderNo ?? '';
     final fabricType = challan.knittingDetails?.fabricType ?? '';
+    final color = challan.knittingDetails?.color ?? '';
 
     double totalUomQty = 0;
     double totalQty = 0;
@@ -234,7 +249,7 @@ class DeliveryChallanDialog extends StatelessWidget {
                 const SizedBox(height: 48),
               ],
               Text(
-                isKnitting ? 'KNITTING PROGRAM' : 'DELIVERY CHALLAN',
+                challan.type.sheetTitle,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 14,
@@ -257,7 +272,7 @@ class DeliveryChallanDialog extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${isKnitting ? "Program No." : "DC No."}: ${challan.displayDocNumber}',
+                '${isProcess ? "Program No." : "DC No."}: ${challan.displayDocNumber}',
                 style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.black),
               ),
               Text(
@@ -268,13 +283,13 @@ class DeliveryChallanDialog extends StatelessWidget {
           ),
         ),
 
-        // Consignor & Consignee OR Knitting Details Header
-        if (isKnitting)
+        // Consignor & Consignee OR Process Details Header
+        if (isProcess)
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Knitter / Unit Details
+                // Processor / Unit Details
                 Expanded(
                   flex: 6,
                   child: Container(
@@ -289,9 +304,9 @@ class DeliveryChallanDialog extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'KNITTING UNIT / DETAILS :',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black),
+                        Text(
+                          '${challan.type.shortName.toUpperCase()} UNIT / DETAILS :',
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -354,6 +369,15 @@ class DeliveryChallanDialog extends StatelessWidget {
                             Text(fabricType.isNotEmpty ? fabricType : '-', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black)),
                           ],
                         ),
+                        if (color.isNotEmpty || challan.type == ProcessProgramType.dyeingProgram) ...[
+                          const SizedBox(height: 3),
+                          Row(
+                            children: [
+                              const Text('Color           : ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black)),
+                              Text(color.isNotEmpty ? color : '-', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black)),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -473,8 +497,8 @@ class DeliveryChallanDialog extends StatelessWidget {
             ),
           ),
 
-        // Items Table Header and Rows (for Delivery Challan or if Knitting Program has items)
-        if (!isKnitting || challan.items.isNotEmpty) ...[
+        // Items Table Header and Rows (for Delivery Challan or if Process Program has items)
+        if (!isProcess || challan.items.isNotEmpty) ...[
           Container(
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: Colors.black, width: 1.2)),
@@ -528,7 +552,7 @@ class DeliveryChallanDialog extends StatelessWidget {
           }),
 
           // Spacing if fewer than 5 rows
-          if (!isKnitting && challan.items.length < 5)
+          if (!isProcess && challan.items.length < 5)
             Container(
               height: (5 - challan.items.length) * 26.0,
               decoration: const BoxDecoration(
@@ -581,17 +605,17 @@ class DeliveryChallanDialog extends StatelessWidget {
           ),
         ],
 
-        // Knitting Program Setting Details for Given Job Work (Below Description Box)
-        if (isKnitting && challan.knittingSettings.isNotEmpty) ...[
+        // Process Program Setting Details for Given Job Work (Below Description Box)
+        if (isProcess && challan.knittingSettings.isNotEmpty) ...[
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: const BoxDecoration(
               color: Color(0xFFF8F9FA),
               border: Border(bottom: BorderSide(color: Colors.black, width: 1.2)),
             ),
-            child: const Text(
-              'KNITTING PROGRAM SETTING DETAILS FOR GIVEN JOB WORK',
-              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.black),
+            child: Text(
+              challan.type.settingsTitle.toUpperCase(),
+              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.black),
             ),
           ),
           Container(
@@ -603,7 +627,8 @@ class DeliveryChallanDialog extends StatelessWidget {
                 _buildColHeader('Sl.', width: 30, align: TextAlign.center),
                 _buildColHeader('Setting / Description', flex: 4, align: TextAlign.left),
                 _buildColHeader('Dia', width: 50, align: TextAlign.center),
-                _buildColHeader('Gauge', width: 50, align: TextAlign.center),
+                if (challan.type.requiresGauge)
+                  _buildColHeader('Gauge', width: 50, align: TextAlign.center),
                 _buildColHeader('Loop Length', width: 70, align: TextAlign.center),
                 _buildColHeader('Value', width: 70, align: TextAlign.center),
                 _buildColHeader('Remarks', flex: 3, align: TextAlign.left, isLast: true),
@@ -624,7 +649,8 @@ class DeliveryChallanDialog extends StatelessWidget {
                     _buildCell(sIdx.toString(), width: 30, align: TextAlign.center, fontSize: 10),
                     _buildCell(st.description.isNotEmpty ? st.description : '-', flex: 4, fontSize: 10, isBold: true),
                     _buildCell(st.dia.isNotEmpty ? st.dia : '-', width: 50, align: TextAlign.center, fontSize: 10),
-                    _buildCell(st.gauge.isNotEmpty ? st.gauge : '-', width: 50, align: TextAlign.center, fontSize: 10),
+                    if (challan.type.requiresGauge)
+                      _buildCell(st.gauge.isNotEmpty ? st.gauge : '-', width: 50, align: TextAlign.center, fontSize: 10),
                     _buildCell(st.loopLength.isNotEmpty ? st.loopLength : '-', width: 70, align: TextAlign.center, fontSize: 10),
                     _buildCell(st.value.isNotEmpty ? st.value : '-', width: 70, align: TextAlign.center, fontSize: 10),
                     _buildCell(st.remarks.isNotEmpty ? st.remarks : '-', flex: 3, fontSize: 10, isLast: true),
@@ -641,10 +667,11 @@ class DeliveryChallanDialog extends StatelessWidget {
           ),
         ],
 
-        // Narration if present
-        if (challan.narration.isNotEmpty)
+        // Narration: always available for process programs (knitting and dyeing) even if null/empty for handwriting, or if present for DC
+        if (challan.type.isProcessProgram || challan.narration.isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            constraints: const BoxConstraints(minHeight: 22),
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: Colors.black12, width: 0.8)),
             ),
@@ -653,7 +680,10 @@ class DeliveryChallanDialog extends StatelessWidget {
               children: [
                 const Text('Narration: ', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.black)),
                 Expanded(
-                  child: Text(challan.narration, style: const TextStyle(fontSize: 9.5, color: Colors.black87)),
+                  child: Text(
+                    challan.narration.isNotEmpty ? challan.narration : '',
+                    style: const TextStyle(fontSize: 9.5, color: Colors.black87),
+                  ),
                 ),
               ],
             ),
@@ -685,7 +715,7 @@ class DeliveryChallanDialog extends StatelessWidget {
               ),
 
               // Middle: Vehicle Number (for Delivery Challan only)
-              if (!isKnitting)
+              if (!isProcess)
                 Expanded(
                   flex: 4,
                   child: Container(
@@ -775,9 +805,10 @@ class DeliveryChallanDialog extends StatelessWidget {
 
   /// Clean HTML document generation matching the exact delivery challan layout
   static String generateHtmlChallan(DeliveryChallanEntity challan) {
-    final isKnitting = challan.type == ProcessProgramType.knittingProgram;
-    final docTitle = isKnitting ? 'KNITTING PROGRAM' : 'DELIVERY CHALLAN';
-    final docNumberLabel = isKnitting ? 'Program No.' : 'DC No.';
+    final isProcess = challan.type.isProcessProgram;
+    final defaultUnitName = challan.type == ProcessProgramType.dyeingProgram ? 'Dyeing Unit' : 'Knitting Unit';
+    final docTitle = challan.type.sheetTitle;
+    final docNumberLabel = isProcess ? 'Program No.' : 'DC No.';
     final docNumberVal = challan.displayDocNumber;
 
     final localDate = challan.date.toLocal();
@@ -796,10 +827,10 @@ class DeliveryChallanDialog extends StatelessWidget {
     final sourcePhone = challan.consignor.phone;
     final sourceState = challan.consignor.state.isNotEmpty ? challan.consignor.state.toUpperCase() : 'TAMILNADU';
 
-    // Knitting details
+    // Process / Knitting / Dyeing details
     final knitterName = (challan.knittingDetails?.knitterName.isNotEmpty == true)
         ? challan.knittingDetails!.knitterName
-        : (destGodownName.isNotEmpty ? destGodownName : 'Knitting Unit');
+        : (destGodownName.isNotEmpty ? destGodownName : defaultUnitName);
     final knitterAddress = (challan.knittingDetails?.address.isNotEmpty == true)
         ? challan.knittingDetails!.address
         : destAddress;
@@ -811,6 +842,7 @@ class DeliveryChallanDialog extends StatelessWidget {
         : destGstin;
     final orderNo = challan.knittingDetails?.orderNo ?? '';
     final fabricType = challan.knittingDetails?.fabricType ?? '';
+    final color = challan.knittingDetails?.color ?? '';
 
     double totalUomQty = 0;
     double totalQty = 0;
@@ -860,9 +892,9 @@ class DeliveryChallanDialog extends StatelessWidget {
         ? (primaryUom.isNotEmpty ? '$totalUomQtyFormatted $primaryUom' : totalUomQtyFormatted)
         : '-';
 
-    final settingsHtml = (isKnitting && challan.knittingSettings.isNotEmpty) ? '''
+    final settingsHtml = (isProcess && challan.knittingSettings.isNotEmpty) ? '''
       <div style="border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; padding: 3px 6px; font-weight: bold; font-size: 10px; background: #fafafa;">
-        KNITTING PROGRAM SETTING DETAILS FOR GIVEN JOB WORK
+        ${challan.type.settingsTitle.toUpperCase()}
       </div>
       <table class="items-table" style="margin-top: 0; border-top: none; border-bottom: 1.5px solid #000;">
         <thead>
@@ -870,7 +902,7 @@ class DeliveryChallanDialog extends StatelessWidget {
             <th style="width: 30px; text-align: center;">Sl</th>
             <th style="text-align: left;">Setting / Description</th>
             <th style="width: 60px; text-align: center;">Dia</th>
-            <th style="width: 60px; text-align: center;">Gauge</th>
+            ${challan.type.requiresGauge ? '<th style="width: 60px; text-align: center;">Gauge</th>' : ''}
             <th style="width: 80px; text-align: center;">Loop Length</th>
             <th style="width: 80px; text-align: center;">Value</th>
             <th style="text-align: left;">Remarks</th>
@@ -886,7 +918,7 @@ class DeliveryChallanDialog extends StatelessWidget {
                 <td style="text-align: center; border-right: 1px solid #000; padding: 4px; font-size: 10px; vertical-align: top;">$sIdx</td>
                 <td style="text-align: left; border-right: 1px solid #000; padding: 4px; font-size: 10px; font-weight: bold; white-space: pre-line; vertical-align: top;">$descFormatted</td>
                 <td style="text-align: center; border-right: 1px solid #000; padding: 4px; font-size: 10px; vertical-align: top;">${st.dia.isNotEmpty ? st.dia : '-'}</td>
-                <td style="text-align: center; border-right: 1px solid #000; padding: 4px; font-size: 10px; vertical-align: top;">${st.gauge.isNotEmpty ? st.gauge : '-'}</td>
+                ${challan.type.requiresGauge ? '<td style="text-align: center; border-right: 1px solid #000; padding: 4px; font-size: 10px; vertical-align: top;">${st.gauge.isNotEmpty ? st.gauge : "-"}</td>' : ''}
                 <td style="text-align: center; border-right: 1px solid #000; padding: 4px; font-size: 10px; vertical-align: top;">${st.loopLength.isNotEmpty ? st.loopLength : '-'}</td>
                 <td style="text-align: center; border-right: 1px solid #000; padding: 4px; font-size: 10px; vertical-align: top;">${st.value.isNotEmpty ? st.value : '-'}</td>
                 <td style="text-align: left; padding: 4px; font-size: 10px; vertical-align: top;">${st.remarks.isNotEmpty ? st.remarks : '-'}</td>
@@ -897,7 +929,7 @@ class DeliveryChallanDialog extends StatelessWidget {
       </table>
     ''' : '';
 
-    final itemsTableHtml = (!isKnitting || challan.items.isNotEmpty) ? '''
+    final itemsTableHtml = (!isProcess || challan.items.isNotEmpty) ? '''
     <table class="items-table">
       <thead>
         <tr>
@@ -1060,9 +1092,11 @@ class DeliveryChallanDialog extends StatelessWidget {
       justify-content: space-between;
     }
     .narration-box {
-      padding: 3px 8px;
+      padding: 4px 8px;
       border-bottom: 1px solid #000;
       font-size: 9.5px;
+      min-height: 22px;
+      box-sizing: border-box;
     }
     .footer-box {
       margin-top: auto;
@@ -1117,10 +1151,10 @@ class DeliveryChallanDialog extends StatelessWidget {
       <div><strong>Dated:</strong> $dateStr</div>
     </div>
 
-    ${isKnitting ? '''
+    ${isProcess ? '''
     <div class="flex-row border-bottom">
       <div class="seller-box border-right" style="width: 55%;">
-        <div style="font-weight: bold;">KNITTING UNIT / DETAILS :</div>
+        <div style="font-weight: bold;">${challan.type.shortName.toUpperCase()} UNIT / DETAILS :</div>
         <div style="font-size: 12px; font-weight: bold; margin-top: 2px;">$knitterName</div>
         ${knitterAddress.isNotEmpty ? '<div style="margin-top: 2px;">$knitterAddress</div>' : ''}
         ${isTax && knitterGstin.isNotEmpty ? '<div style="font-weight: bold; margin-top: 2px;">GSTIN : $knitterGstin</div>' : ''}
@@ -1130,6 +1164,7 @@ class DeliveryChallanDialog extends StatelessWidget {
         <div style="font-weight: bold;">ORDER / JOB WORK DETAILS :</div>
         <div style="margin-top: 3px;"><strong>Order / Ref No :</strong> ${orderNo.isNotEmpty ? orderNo : '-'}</div>
         <div style="margin-top: 4px; font-size: 12.5px; font-weight: bold;"><strong>Fabric Type :</strong> <span style="font-size: 12.5px; font-weight: bold;">${fabricType.isNotEmpty ? fabricType : '-'}</span></div>
+        ${(color.isNotEmpty || challan.type == ProcessProgramType.dyeingProgram) ? '<div style="margin-top: 4px; font-size: 12.5px; font-weight: bold;"><strong>Color :</strong> <span style="font-size: 12.5px; font-weight: bold;">${color.isNotEmpty ? color : "-"}</span></div>' : ''}
       </div>
     </div>
     ''' : '''
@@ -1157,9 +1192,9 @@ class DeliveryChallanDialog extends StatelessWidget {
 
     $settingsHtml
 
-    ${challan.narration.isNotEmpty ? '''
+    ${(isProcess || challan.narration.isNotEmpty) ? '''
     <div class="narration-box">
-      <strong>Narration:</strong> ${challan.narration}
+      <strong>Narration:</strong> ${challan.narration.isNotEmpty ? challan.narration : ''}
     </div>
     ''' : ''}
 
@@ -1167,7 +1202,7 @@ class DeliveryChallanDialog extends StatelessWidget {
       <div class="footer-left">
         <div style="font-weight: bold; font-size: 10.5px;">Receiver's Signature</div>
       </div>
-      ${isKnitting ? '' : '''
+      ${isProcess ? '' : '''
       <div class="footer-middle">
         Vehicle No. : ${challan.vehicleNo.isNotEmpty ? challan.vehicleNo : '________________'}
       </div>

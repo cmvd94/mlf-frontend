@@ -232,14 +232,14 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
   }
 
   Widget _buildHeader(bool isMobile) {
-    final currentTypeLabel = _controller.selectedType.label;
+    final currentTypeLabel = _controller.selectedType?.label ?? 'All Programs';
 
     if (isMobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            'Process Program',
+            'Jobwork Program',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -248,7 +248,7 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Process Programs • $currentTypeLabel',
+            'Jobwork Programs • $currentTypeLabel',
             style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 10),
@@ -274,7 +274,7 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Process Program',
+                'Jobwork Program',
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
@@ -283,7 +283,7 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Manage Process Programs • Viewing $currentTypeLabel',
+                'Manage Jobwork Programs • Viewing $currentTypeLabel',
                 style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
               ),
             ],
@@ -304,7 +304,7 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
     );
   }
 
-  /// Dynamic tabs derived directly from ProcessProgramType enum
+  /// Dynamic tabs derived directly from ProcessProgramType enum plus an All tab
   Widget _buildEnumTabs() {
     return Container(
       decoration: BoxDecoration(
@@ -313,19 +313,19 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
         border: Border.all(color: Colors.grey.shade200),
       ),
       child: Row(
-        children: ProcessProgramType.values.map((type) {
-          final isSelected = _controller.selectedType == type;
-          return Expanded(
+        children: [
+          // All tab
+          Expanded(
             child: InkWell(
-              onTap: () => _controller.setSelectedType(type),
+              onTap: () => _controller.setSelectedType(null),
               borderRadius: BorderRadius.circular(8),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary.withValues(alpha: 0.08) : Colors.transparent,
+                  color: _controller.isAllSelected ? AppColors.primary.withValues(alpha: 0.08) : Colors.transparent,
                   border: Border(
                     bottom: BorderSide(
-                      color: isSelected ? AppColors.primary : Colors.transparent,
+                      color: _controller.isAllSelected ? AppColors.primary : Colors.transparent,
                       width: 3,
                     ),
                   ),
@@ -334,27 +334,79 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      type == ProcessProgramType.deliveryChallan
-                          ? Icons.local_shipping_outlined
-                          : Icons.precision_manufacturing_outlined,
+                      Icons.grid_view_rounded,
                       size: 18,
-                      color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                      color: _controller.isAllSelected ? AppColors.primary : AppColors.textSecondary,
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      type.label,
+                      'All',
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                        color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                        fontWeight: _controller.isAllSelected ? FontWeight.bold : FontWeight.w500,
+                        color: _controller.isAllSelected ? AppColors.primary : AppColors.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          );
-        }).toList(),
+          ),
+          // Enum tabs
+          ...ProcessProgramType.values.map((type) {
+            final isSelected = _controller.selectedType == type;
+            IconData icon;
+            switch (type) {
+              case ProcessProgramType.deliveryChallan:
+                icon = Icons.local_shipping_outlined;
+                break;
+              case ProcessProgramType.knittingProgram:
+                icon = Icons.precision_manufacturing_outlined;
+                break;
+              case ProcessProgramType.dyeingProgram:
+                icon = Icons.color_lens_outlined;
+                break;
+            }
+
+            return Expanded(
+              child: InkWell(
+                onTap: () => _controller.setSelectedType(type),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppColors.primary.withValues(alpha: 0.08) : Colors.transparent,
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isSelected ? AppColors.primary : Colors.transparent,
+                        width: 3,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        icon,
+                        size: 18,
+                        color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        type.label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                          color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
@@ -460,7 +512,7 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
   }
 
   Widget _buildEmptyState() {
-    final typeLabel = _controller.selectedType.label;
+    final typeLabel = _controller.selectedType?.label ?? 'Jobwork Program';
 
     return Center(
       child: Column(
@@ -469,7 +521,9 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
           Icon(
             _controller.selectedType == ProcessProgramType.deliveryChallan
                 ? Icons.local_shipping_outlined
-                : Icons.precision_manufacturing_outlined,
+                : (_controller.selectedType == ProcessProgramType.dyeingProgram
+                    ? Icons.color_lens_outlined
+                    : Icons.precision_manufacturing_outlined),
             size: 64,
             color: Colors.grey.shade400,
           ),
@@ -500,8 +554,56 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
     );
   }
 
+  Widget _buildTypeBadge(ProcessProgramType type) {
+    Color bg;
+    Color fg;
+    switch (type) {
+      case ProcessProgramType.knittingProgram:
+        bg = Colors.blue.withValues(alpha: 0.12);
+        fg = Colors.blue.shade800;
+        break;
+      case ProcessProgramType.dyeingProgram:
+        bg = Colors.deepPurple.withValues(alpha: 0.12);
+        fg = Colors.deepPurple.shade800;
+        break;
+      case ProcessProgramType.deliveryChallan:
+        bg = Colors.amber.withValues(alpha: 0.15);
+        fg = Colors.brown.shade800;
+        break;
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        type.shortName,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: fg,
+        ),
+      ),
+    );
+  }
+
   Widget _buildChallansTable(bool isMobile) {
+    final isAll = _controller.isAllSelected;
     final isKnitting = _controller.selectedType == ProcessProgramType.knittingProgram;
+    final isDyeing = _controller.selectedType == ProcessProgramType.dyeingProgram;
+    final isSpecificProcess = isKnitting || isDyeing;
+
+    String partyHeaderLabel;
+    if (isKnitting) {
+      partyHeaderLabel = 'Knitter / Unit';
+    } else if (isDyeing) {
+      partyHeaderLabel = 'Dyer / Unit';
+    } else if (_controller.selectedType == ProcessProgramType.deliveryChallan) {
+      partyHeaderLabel = 'Consignee (To)';
+    } else {
+      partyHeaderLabel = 'Party / Unit';
+    }
 
     return Card(
       elevation: 0,
@@ -530,16 +632,18 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
                   columns: [
                     DataColumn(
                       label: Text(
-                        isKnitting ? 'Program Number' : 'DC Number',
+                        isSpecificProcess ? 'Program Number' : (isAll ? 'Doc / Program #' : 'DC Number'),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
+                    if (isAll)
+                      const DataColumn(label: Text('Type', style: TextStyle(fontWeight: FontWeight.bold))),
                     const DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold))),
-                    if (!isKnitting)
+                    if (!isSpecificProcess)
                       const DataColumn(label: Text('Consignor (From)', style: TextStyle(fontWeight: FontWeight.bold))),
-                    DataColumn(label: Text(isKnitting ? 'Knitter / Unit' : 'Consignee (To)', style: const TextStyle(fontWeight: FontWeight.bold))),
+                    DataColumn(label: Text(partyHeaderLabel, style: const TextStyle(fontWeight: FontWeight.bold))),
                     const DataColumn(label: Text('Items', style: TextStyle(fontWeight: FontWeight.bold))),
-                    if (!isKnitting)
+                    if (!isSpecificProcess)
                       const DataColumn(label: Text('Total Qty', style: TextStyle(fontWeight: FontWeight.bold))),
                     const DataColumn(label: Text('Tax Mode', style: TextStyle(fontWeight: FontWeight.bold))),
                     const DataColumn(label: Text('Origin', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -552,12 +656,14 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
 
                     final itemsSummary = dc.items.isNotEmpty
                         ? '${dc.items.first.itemName}${dc.items.length > 1 ? " (+${dc.items.length - 1} more)" : ""}'
-                        : '-';
+                        : (dc.knittingDetails?.fabricType.isNotEmpty == true
+                            ? 'Fabric: ${dc.knittingDetails!.fabricType}${dc.knittingDetails!.color.isNotEmpty ? " (${dc.knittingDetails!.color})" : ""}'
+                            : '-');
 
                     final totalQtyFormatted =
                         dc.totalQuantity % 1 == 0 ? dc.totalQuantity.toInt().toString() : dc.totalQuantity.toStringAsFixed(2);
 
-                    final knitterOrConsignee = dc.type == ProcessProgramType.knittingProgram
+                    final knitterOrConsignee = dc.type.isProcessProgram
                         ? (dc.knittingDetails?.knitterName.isNotEmpty == true
                             ? dc.knittingDetails!.knitterName
                             : (dc.consignee.name.isNotEmpty ? dc.consignee.name : '-'))
@@ -579,8 +685,10 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
                             ),
                           ),
                         ),
+                        if (isAll)
+                          DataCell(_buildTypeBadge(dc.type)),
                         DataCell(Text(dateStr, style: const TextStyle(fontSize: 13))),
-                        if (!isKnitting)
+                        if (!isSpecificProcess)
                           DataCell(
                             Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -598,7 +706,7 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(knitterOrConsignee, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                              if (dc.consignee.state.isNotEmpty && dc.type != ProcessProgramType.knittingProgram)
+                              if (dc.consignee.state.isNotEmpty && !dc.type.isProcessProgram)
                                 Text(dc.consignee.state, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
                             ],
                           ),
@@ -606,7 +714,7 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
                         DataCell(
                           Text(itemsSummary, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis),
                         ),
-                        if (!isKnitting)
+                        if (!isSpecificProcess)
                           DataCell(
                             Text(totalQtyFormatted, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                           ),

@@ -1,10 +1,91 @@
 enum ProcessProgramType {
   deliveryChallan('DELIVERY_CHALLAN', 'Delivery Challan'),
-  knittingProgram('KNITTING_PROGRAM', 'Knitting Program');
+  knittingProgram('KNITTING_PROGRAM', 'Knitting Program'),
+  dyeingProgram('DYEING_PROGRAM', 'Dyeing Program');
 
   final String value;
   final String label;
   const ProcessProgramType(this.value, this.label);
+
+  bool get isKnitting => this == ProcessProgramType.knittingProgram;
+  bool get isDyeing => this == ProcessProgramType.dyeingProgram;
+  bool get isDeliveryChallan => this == ProcessProgramType.deliveryChallan;
+  bool get isProcessProgram => isKnitting || isDyeing;
+
+  /// Whether gauge setting is applicable (knitting requires gauge; dyeing does not)
+  bool get requiresGauge => this == ProcessProgramType.knittingProgram;
+
+  /// Dynamic title for the printable program sheet
+  String get sheetTitle {
+    switch (this) {
+      case ProcessProgramType.knittingProgram:
+        return 'KNITTING PROGRAM';
+      case ProcessProgramType.dyeingProgram:
+        return 'DYEING PROGRAM';
+      case ProcessProgramType.deliveryChallan:
+        return 'DELIVERY CHALLAN';
+    }
+  }
+
+  /// Dynamic section heading for settings on program sheet
+  String get settingsTitle {
+    switch (this) {
+      case ProcessProgramType.knittingProgram:
+        return 'Knitting Program Setting Details for Given Job Work';
+      case ProcessProgramType.dyeingProgram:
+        return 'Dyeing Program Setting Details for Given Job Work';
+      case ProcessProgramType.deliveryChallan:
+        return 'Delivery Challan Setting Details for Given Job Work';
+    }
+  }
+
+  /// Label for party header in details
+  String get partySectionTitle {
+    switch (this) {
+      case ProcessProgramType.knittingProgram:
+        return 'Knitter / Unit Details';
+      case ProcessProgramType.dyeingProgram:
+        return 'Dyer / Unit Details';
+      case ProcessProgramType.deliveryChallan:
+        return 'Consignee (To)';
+    }
+  }
+
+  /// Label for party name input/column
+  String get partyNameLabel {
+    switch (this) {
+      case ProcessProgramType.knittingProgram:
+        return 'Knitter / Unit';
+      case ProcessProgramType.dyeingProgram:
+        return 'Dyer / Unit';
+      case ProcessProgramType.deliveryChallan:
+        return 'Consignee (To)';
+    }
+  }
+
+  /// Short process name for badges
+  String get shortName {
+    switch (this) {
+      case ProcessProgramType.knittingProgram:
+        return 'Knitting';
+      case ProcessProgramType.dyeingProgram:
+        return 'Dyeing';
+      case ProcessProgramType.deliveryChallan:
+        return 'Delivery Challan';
+    }
+  }
+
+  /// Default document prefix for sequence
+  String get defaultPrefix {
+    switch (this) {
+      case ProcessProgramType.knittingProgram:
+        return 'KP';
+      case ProcessProgramType.dyeingProgram:
+        return 'DP';
+      case ProcessProgramType.deliveryChallan:
+        return 'DC';
+    }
+  }
 
   // Backward compatibility getter
   static ProcessProgramType get knittingCharge => ProcessProgramType.knittingProgram;
@@ -14,6 +95,9 @@ enum ProcessProgramType {
     final upper = val.toUpperCase();
     if (upper == 'KNITTING_CHARGE' || upper == 'KNITTING_PROGRAM') {
       return ProcessProgramType.knittingProgram;
+    }
+    if (upper == 'DYEING_PROGRAM' || upper == 'DYEING_CHARGE') {
+      return ProcessProgramType.dyeingProgram;
     }
     for (final t in ProcessProgramType.values) {
       if (t.value.toUpperCase() == upper || t.name.toUpperCase() == upper) {
@@ -75,6 +159,7 @@ class KnittingDetailsEntity {
   final String gstin;
   final String orderNo;
   final String fabricType;
+  final String color;
 
   const KnittingDetailsEntity({
     this.godownId = '',
@@ -85,8 +170,12 @@ class KnittingDetailsEntity {
     this.gstin = '',
     this.orderNo = '',
     this.fabricType = '',
+    this.color = '',
   });
 }
+
+typedef ProcessDetailsEntity = KnittingDetailsEntity;
+typedef JobworkDetailsEntity = KnittingDetailsEntity;
 
 class DeliveryChallanItemEntity {
   final String id;

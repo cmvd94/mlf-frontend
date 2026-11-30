@@ -30,9 +30,10 @@ class DeliveryChallanController extends ChangeNotifier {
   DeliveryChallanEntity? _selectedChallan;
   DeliveryChallanEntity? get selectedChallan => _selectedChallan;
 
-  // Process Program dynamic enum tab filter
-  ProcessProgramType _selectedType = ProcessProgramType.deliveryChallan;
-  ProcessProgramType get selectedType => _selectedType;
+  // Process / Jobwork Program dynamic enum tab filter (null = All)
+  ProcessProgramType? _selectedType = ProcessProgramType.deliveryChallan;
+  ProcessProgramType? get selectedType => _selectedType;
+  bool get isAllSelected => _selectedType == null;
 
   String? _searchQuery;
   String? get searchQuery => _searchQuery;
@@ -56,7 +57,7 @@ class DeliveryChallanController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setSelectedType(ProcessProgramType type) {
+  void setSelectedType(ProcessProgramType? type) {
     if (_selectedType == type) return;
     _selectedType = type;
     fetchDeliveryChallans(page: 1, reset: true);
@@ -101,7 +102,7 @@ class DeliveryChallanController extends ChangeNotifier {
           : null;
 
       final result = await repository.getDeliveryChallans(
-        type: _selectedType.value,
+        type: _selectedType?.value,
         page: page,
         limit: 20,
         search: _searchQuery,
@@ -141,7 +142,7 @@ class DeliveryChallanController extends ChangeNotifier {
     _successMessage = null;
     notifyListeners();
 
-    final actualType = type ?? _selectedType;
+    final actualType = type ?? _selectedType ?? ProcessProgramType.knittingProgram;
 
     try {
       final created = await repository.createDeliveryChallan(
@@ -159,7 +160,7 @@ class DeliveryChallanController extends ChangeNotifier {
         narration: narration,
       );
 
-      final label = actualType == ProcessProgramType.knittingProgram ? 'Knitting Program' : 'Delivery Challan';
+      final label = actualType.label;
       _successMessage = '$label ${created.displayDocNumber} created successfully!';
       await fetchDeliveryChallans(page: 1, reset: true);
       return true;

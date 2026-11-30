@@ -86,6 +86,7 @@ class MockProcessProgramRepository implements ProcessProgramRepository {
               gstin: knittingDetails.gstin ?? '',
               orderNo: knittingDetails.orderNo ?? '',
               fabricType: knittingDetails.fabricType ?? '',
+              color: knittingDetails.color ?? '',
             )
           : null,
       knittingSettings: knittingSettings != null
@@ -201,13 +202,18 @@ void main() {
   final sl = ServiceLocator.instance;
 
   group('ProcessProgramType Enum Tests', () {
-    test('ProcessProgramType has DELIVERY_CHALLAN and KNITTING_PROGRAM with proper labels', () {
-      expect(ProcessProgramType.values.length, 2);
+    test('ProcessProgramType has DELIVERY_CHALLAN, KNITTING_PROGRAM, and DYEING_PROGRAM with proper labels', () {
+      expect(ProcessProgramType.values.length, 3);
       expect(ProcessProgramType.deliveryChallan.value, 'DELIVERY_CHALLAN');
       expect(ProcessProgramType.deliveryChallan.label, 'Delivery Challan');
 
       expect(ProcessProgramType.knittingProgram.value, 'KNITTING_PROGRAM');
       expect(ProcessProgramType.knittingProgram.label, 'Knitting Program');
+      expect(ProcessProgramType.knittingProgram.requiresGauge, isTrue);
+
+      expect(ProcessProgramType.dyeingProgram.value, 'DYEING_PROGRAM');
+      expect(ProcessProgramType.dyeingProgram.label, 'Dyeing Program');
+      expect(ProcessProgramType.dyeingProgram.requiresGauge, isFalse);
     });
 
     test('ProcessProgramType.fromString parses values case-insensitively with default fallback', () {
@@ -215,6 +221,8 @@ void main() {
       expect(ProcessProgramType.fromString('delivery_challan'), ProcessProgramType.deliveryChallan);
       expect(ProcessProgramType.fromString('KNITTING_PROGRAM'), ProcessProgramType.knittingProgram);
       expect(ProcessProgramType.fromString('knitting_program'), ProcessProgramType.knittingProgram);
+      expect(ProcessProgramType.fromString('DYEING_PROGRAM'), ProcessProgramType.dyeingProgram);
+      expect(ProcessProgramType.fromString('dyeing_program'), ProcessProgramType.dyeingProgram);
       // Backward compatibility with KNITTING_CHARGE
       expect(ProcessProgramType.fromString('KNITTING_CHARGE'), ProcessProgramType.knittingProgram);
       expect(ProcessProgramType.fromString('knitting_charge'), ProcessProgramType.knittingProgram);
@@ -238,6 +246,7 @@ void main() {
           'knitterName': 'Shiva Murugan Knits',
           'orderNo': 'ORD-101',
           'fabricType': 'Single Jersey',
+          'color': 'Navy Blue',
         },
         'knittingSettings': [
           {'description': 'Body', 'dia': '30"', 'gauge': '24G', 'loopLength': '2.85', 'value': '160 GSM'}
@@ -259,6 +268,8 @@ void main() {
       expect(model.displayDocNumber, 'KP_0001');
       expect(model.knittingDetails?.knitterName, 'Shiva Murugan Knits');
       expect(model.knittingDetails?.orderNo, 'ORD-101');
+      expect(model.knittingDetails?.fabricType, 'Single Jersey');
+      expect(model.knittingDetails?.color, 'Navy Blue');
       expect(model.knittingSettings.length, 1);
       expect(model.knittingSettings.first.description, 'Body');
       expect(model.knittingSettings.first.loopLength, '2.85');
@@ -286,7 +297,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      // Seed 1 Delivery Challan and 1 Knitting Program
+      // Seed 1 Delivery Challan, 1 Knitting Program, and 1 Dyeing Program
       mockRepo.mockPrograms = [
         ProcessProgramEntity(
           id: 'pp_1',
@@ -309,8 +320,25 @@ void main() {
           knittingDetails: const KnittingDetailsEntity(
             knitterName: 'Murugan Knits',
             orderNo: 'ORD_99',
+            fabricType: 'Single Jersey',
           ),
           items: const [DeliveryChallanItemEntity(itemName: 'Yarn 40s', quantity: 100)],
+        ),
+        ProcessProgramEntity(
+          id: 'pp_3',
+          type: ProcessProgramType.dyeingProgram,
+          programNumber: 'DP_0030',
+          dcNumber: 'DP_0030',
+          date: DateTime(2026, 11, 29),
+          consignor: const DeliveryChallanPartyInfoEntity(name: 'Godown E'),
+          consignee: const DeliveryChallanPartyInfoEntity(name: 'Sri Krishna Dyeing'),
+          knittingDetails: const KnittingDetailsEntity(
+            knitterName: 'Sri Krishna Dyeing',
+            orderNo: 'ORD_100',
+            fabricType: 'Single Jersey',
+            color: 'Navy Blue',
+          ),
+          items: const [DeliveryChallanItemEntity(itemName: 'Fabric Grey', quantity: 80)],
         ),
       ];
 
@@ -324,8 +352,11 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Check Header has Process Program
-      expect(find.text('Process Program'), findsOneWidget);
+      // Check Header has Jobwork Program
+      expect(find.text('Jobwork Program'), findsOneWidget);
+
+      // Check All tab is present
+      expect(find.text('All'), findsOneWidget);
 
       // Check dynamic tabs are present matching the enum
       for (final type in ProcessProgramType.values) {
@@ -337,25 +368,48 @@ void main() {
       expect(mockRepo.lastFetchedType, 'DELIVERY_CHALLAN');
       expect(find.text('DC_0010'), findsOneWidget);
       expect(find.text('KP_0020'), findsNothing);
-      // In Delivery Challan, Type column is not required
+      expect(find.text('DP_0030'), findsNothing);
+      // In Delivery Challan specific tab, Type column is not required
       expect(find.text('Type'), findsNothing);
       expect(find.text('Consignor (From)'), findsOneWidget);
       expect(find.text('Total Qty'), findsOneWidget);
+
+      // Tap All tab - now in All view list, Type column is displayed!
+      await tester.tap(find.text('All').first);
+      await tester.pumpAndSettle();
+
+      expect(controller.isAllSelected, isTrue);
+      expect(mockRepo.lastFetchedType, isNull);
+      expect(find.text('Type'), findsOneWidget);
+      expect(find.text('DC_0010'), findsOneWidget);
+      expect(find.text('KP_0020'), findsOneWidget);
+      expect(find.text('DP_0030'), findsOneWidget);
+      expect(find.text('Knitting'), findsOneWidget);
+      expect(find.text('Dyeing'), findsOneWidget);
 
       // Tap Knitting Program tab
       await tester.tap(find.text('Knitting Program').first);
       await tester.pumpAndSettle();
 
-      // Controller type updated to Knitting Program and repository called with KNITTING_PROGRAM
       expect(controller.selectedType, ProcessProgramType.knittingProgram);
       expect(mockRepo.lastFetchedType, 'KNITTING_PROGRAM');
       expect(find.text('KP_0020'), findsOneWidget);
       expect(find.text('DC_0010'), findsNothing);
-      // In Knitting Program, Type, From, Total Qty are not required
+      expect(find.text('DP_0030'), findsNothing);
       expect(find.text('Type'), findsNothing);
-      expect(find.text('From'), findsNothing);
-      expect(find.text('Total Qty'), findsNothing);
       expect(find.text('Knitter / Unit'), findsOneWidget);
+
+      // Tap Dyeing Program tab
+      await tester.tap(find.text('Dyeing Program').first);
+      await tester.pumpAndSettle();
+
+      expect(controller.selectedType, ProcessProgramType.dyeingProgram);
+      expect(mockRepo.lastFetchedType, 'DYEING_PROGRAM');
+      expect(find.text('DP_0030'), findsOneWidget);
+      expect(find.text('KP_0020'), findsNothing);
+      expect(find.text('DC_0010'), findsNothing);
+      expect(find.text('Type'), findsNothing);
+      expect(find.text('Dyer / Unit'), findsOneWidget);
     });
 
     test('ProcessProgramDialog generates HTML title and layout based on program type', () {
@@ -467,9 +521,52 @@ void main() {
       expect(kpNoItemsHtml, contains('KNITTING PROGRAM'));
       expect(kpNoItemsHtml, isNot(contains('Description of Goods')));
       expect(kpNoItemsHtml, contains('KNITTING PROGRAM SETTING DETAILS FOR GIVEN JOB WORK'));
+      // Narration is available even if empty for handwriting
+      expect(kpNoItemsHtml, contains('Narration:'));
+
+      // Test Dyeing Program HTML generation
+      final challanDP = ProcessProgramEntity(
+        id: 'pp_dyeing',
+        type: ProcessProgramType.dyeingProgram,
+        programNumber: 'DP_3003',
+        dcNumber: 'DP_3003',
+        date: DateTime(2026, 11, 29),
+        consignor: const DeliveryChallanPartyInfoEntity(name: 'M L FABRIC'),
+        consignee: const DeliveryChallanPartyInfoEntity(name: 'Sri Krishna Dyeing'),
+        knittingDetails: const KnittingDetailsEntity(
+          knitterName: 'Sri Krishna Dyeing',
+          orderNo: 'ORD-DYE-888',
+          fabricType: 'Single Jersey',
+          color: 'Royal Blue',
+        ),
+        knittingSettings: const [
+          KnittingSettingLineEntity(
+            description: 'Dyeing Batch 1',
+            dia: '32"',
+            loopLength: '2.90',
+            value: '180 GSM',
+            remarks: 'Soft flow',
+          )
+        ],
+        items: const [DeliveryChallanItemEntity(itemName: 'Fabric Grey', quantity: 75)],
+      );
+
+      final dpHtml = ProcessProgramDialog.generateHtmlChallan(challanDP);
+      expect(dpHtml, contains('DYEING PROGRAM'));
+      expect(dpHtml, contains('Program No.:</strong> DP_3003'));
+      expect(dpHtml, contains('DYEING UNIT / DETAILS :'));
+      expect(dpHtml, contains('Sri Krishna Dyeing'));
+      expect(dpHtml, contains('DYEING PROGRAM SETTING DETAILS FOR GIVEN JOB WORK'));
+      expect(dpHtml, contains('Fabric Type :'));
+      expect(dpHtml, contains('Color :'));
+      expect(dpHtml, contains('Royal Blue'));
+      // Narration is available even if empty for handwriting
+      expect(dpHtml, contains('Narration:'));
+      // In Dyeing Program, Gauge is NOT required and NOT present in table header or cells
+      expect(dpHtml, isNot(contains('<th style="width: 60px; text-align: center;">Gauge</th>')));
     });
 
-    testWidgets('DeliveryChallanEntryDialog hides Goods/Items box for Knitting Program', (tester) async {
+    testWidgets('DeliveryChallanEntryDialog hides Goods/Items box and shows Color and Gauge for Knitting Program', (tester) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -487,10 +584,43 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Knitting Details and Knitting Program Setting Details are shown
-      expect(find.text('Knitting Details'), findsOneWidget);
+      expect(find.text('Knitter / Unit Details'), findsOneWidget);
       expect(find.text('Knitting Program Setting Details for Given Job Work'), findsOneWidget);
       expect(find.text('Fabric Type'), findsOneWidget);
+      expect(find.text('Color'), findsOneWidget);
+      expect(find.text('Gauge'), findsOneWidget);
       expect(find.text('Machine Details / Dia'), findsNothing);
+
+      // Verify Goods / Items section is NOT rendered
+      expect(find.text('Goods / Items'), findsNothing);
+      expect(find.text('Add Item Row'), findsNothing);
+    });
+
+    testWidgets('DeliveryChallanEntryDialog renders Color and hides Gauge for Dyeing Program', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      // Open entry dialog with Dyeing Program
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DeliveryChallanEntryDialog(
+              initialProgramType: ProcessProgramType.dyeingProgram,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify Dyer Details and Dyeing Program Setting Details are shown
+      expect(find.text('Dyer / Unit Details'), findsOneWidget);
+      expect(find.text('Dyeing Program Setting Details for Given Job Work'), findsOneWidget);
+      expect(find.text('Fabric Type'), findsOneWidget);
+      expect(find.text('Color'), findsOneWidget);
+
+      // Gauge is NOT required for Dyeing Program
+      expect(find.text('Gauge'), findsNothing);
 
       // Verify Goods / Items section is NOT rendered
       expect(find.text('Goods / Items'), findsNothing);
@@ -519,8 +649,10 @@ void main() {
       expect(find.text('Add Item Row'), findsOneWidget);
 
       // Verify Knitting sections are NOT rendered
-      expect(find.text('Knitting Details'), findsNothing);
+      expect(find.text('Knitter / Unit Details'), findsNothing);
+      expect(find.text('Dyer / Unit Details'), findsNothing);
       expect(find.text('Knitting Program Setting Details for Given Job Work'), findsNothing);
+      expect(find.text('Dyeing Program Setting Details for Given Job Work'), findsNothing);
     });
   });
 }

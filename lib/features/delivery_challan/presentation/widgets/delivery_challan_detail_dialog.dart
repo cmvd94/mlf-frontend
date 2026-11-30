@@ -150,8 +150,8 @@ class DeliveryChallanDetailDialog extends StatelessWidget {
                 ),
               ],
 
-              // Consignor & Consignee Info Boxes OR Knitting Details Box
-              if (challan.type == ProcessProgramType.knittingProgram) ...[
+              // Consignor & Consignee Info Boxes OR Process Details Box
+              if (challan.type.isProcessProgram) ...[
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -164,9 +164,15 @@ class DeliveryChallanDetailDialog extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.precision_manufacturing_outlined, size: 18, color: Colors.indigo),
+                          Icon(
+                            challan.type == ProcessProgramType.dyeingProgram
+                                ? Icons.color_lens_outlined
+                                : Icons.precision_manufacturing_outlined,
+                            size: 18,
+                            color: Colors.indigo,
+                          ),
                           const SizedBox(width: 6),
-                          const Text('Knitting Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.indigo)),
+                          Text(challan.type.partySectionTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.indigo)),
                           const Spacer(),
                           if (challan.knittingDetails?.orderNo.isNotEmpty == true)
                             Text('Order: ${challan.knittingDetails!.orderNo}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
@@ -176,7 +182,9 @@ class DeliveryChallanDetailDialog extends StatelessWidget {
                       Text(
                         challan.knittingDetails?.knitterName.isNotEmpty == true
                             ? challan.knittingDetails!.knitterName
-                            : (challan.consignee.name.isNotEmpty ? challan.consignee.name : 'Knitting Unit'),
+                            : (challan.consignee.name.isNotEmpty
+                                ? challan.consignee.name
+                                : (challan.type == ProcessProgramType.dyeingProgram ? 'Dyeing Unit' : 'Knitting Unit')),
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       if (challan.knittingDetails?.address.isNotEmpty == true) ...[
@@ -194,6 +202,8 @@ class DeliveryChallanDetailDialog extends StatelessWidget {
                             Text('GSTIN: ${challan.knittingDetails!.gstin}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           if (challan.knittingDetails?.fabricType.isNotEmpty == true)
                             Text('Fabric: ${challan.knittingDetails!.fabricType}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.indigo)),
+                          if (challan.knittingDetails?.color.isNotEmpty == true)
+                            Text('Color: ${challan.knittingDetails!.color}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.deepPurple)),
                         ],
                       ),
                     ],
@@ -265,8 +275,8 @@ class DeliveryChallanDetailDialog extends StatelessWidget {
               ],
               const SizedBox(height: 16),
 
-              // Items Table (for Delivery Challan or if Knitting Program has items)
-              if (challan.type != ProcessProgramType.knittingProgram || challan.items.isNotEmpty) ...[
+              // Items Table (for Delivery Challan or if Process Program has items)
+              if (!challan.type.isProcessProgram || challan.items.isNotEmpty) ...[
                 Text('Items in ${challan.type.label}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                 const SizedBox(height: 8),
                 Container(
@@ -322,10 +332,10 @@ class DeliveryChallanDetailDialog extends StatelessWidget {
                 ),
               ],
 
-              // Knitting Settings Details (if Knitting Program and has settings)
-              if (challan.type == ProcessProgramType.knittingProgram && challan.knittingSettings.isNotEmpty) ...[
+              // Process Settings Details (if Process Program and has settings)
+              if (challan.type.isProcessProgram && challan.knittingSettings.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                const Text('Knitting Program Setting Details for Given Job Work', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.indigo)),
+                Text(challan.type.settingsTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.indigo)),
                 const SizedBox(height: 8),
                 Container(
                   decoration: BoxDecoration(
@@ -335,26 +345,36 @@ class DeliveryChallanDetailDialog extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Table(
-                      columnWidths: const {
-                        0: FlexColumnWidth(0.8),
-                        1: FlexColumnWidth(4),
-                        2: FlexColumnWidth(1.5),
-                        3: FlexColumnWidth(1.5),
-                        4: FlexColumnWidth(2),
-                        5: FlexColumnWidth(2),
-                        6: FlexColumnWidth(3),
-                      },
+                      columnWidths: challan.type.requiresGauge
+                          ? const {
+                              0: FlexColumnWidth(0.8),
+                              1: FlexColumnWidth(4),
+                              2: FlexColumnWidth(1.5),
+                              3: FlexColumnWidth(1.5),
+                              4: FlexColumnWidth(2),
+                              5: FlexColumnWidth(2),
+                              6: FlexColumnWidth(3),
+                            }
+                          : const {
+                              0: FlexColumnWidth(0.8),
+                              1: FlexColumnWidth(4),
+                              2: FlexColumnWidth(1.5),
+                              3: FlexColumnWidth(2),
+                              4: FlexColumnWidth(2),
+                              5: FlexColumnWidth(3),
+                            },
                       children: [
                         TableRow(
                           decoration: BoxDecoration(color: Colors.indigo.shade50),
-                          children: const [
-                            Padding(padding: EdgeInsets.all(8), child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                            Padding(padding: EdgeInsets.all(8), child: Text('Setting / Description', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                            Padding(padding: EdgeInsets.all(8), child: Text('Dia', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                            Padding(padding: EdgeInsets.all(8), child: Text('Gauge', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                            Padding(padding: EdgeInsets.all(8), child: Text('Loop Length', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                            Padding(padding: EdgeInsets.all(8), child: Text('Value', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                            Padding(padding: EdgeInsets.all(8), child: Text('Remarks', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                          children: [
+                            const Padding(padding: EdgeInsets.all(8), child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                            const Padding(padding: EdgeInsets.all(8), child: Text('Setting / Description', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                            const Padding(padding: EdgeInsets.all(8), child: Text('Dia', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                            if (challan.type.requiresGauge)
+                              const Padding(padding: EdgeInsets.all(8), child: Text('Gauge', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                            const Padding(padding: EdgeInsets.all(8), child: Text('Loop Length', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                            const Padding(padding: EdgeInsets.all(8), child: Text('Value', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                            const Padding(padding: EdgeInsets.all(8), child: Text('Remarks', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
                           ],
                         ),
                         ...challan.knittingSettings.asMap().entries.map((entry) {
@@ -368,7 +388,8 @@ class DeliveryChallanDetailDialog extends StatelessWidget {
                               Padding(padding: const EdgeInsets.all(8), child: Text('$idx', style: const TextStyle(fontSize: 11))),
                               Padding(padding: const EdgeInsets.all(8), child: Text(st.description.isNotEmpty ? st.description : '-', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11))),
                               Padding(padding: const EdgeInsets.all(8), child: Text(st.dia.isNotEmpty ? st.dia : '-', style: const TextStyle(fontSize: 11))),
-                              Padding(padding: const EdgeInsets.all(8), child: Text(st.gauge.isNotEmpty ? st.gauge : '-', style: const TextStyle(fontSize: 11))),
+                              if (challan.type.requiresGauge)
+                                Padding(padding: const EdgeInsets.all(8), child: Text(st.gauge.isNotEmpty ? st.gauge : '-', style: const TextStyle(fontSize: 11))),
                               Padding(padding: const EdgeInsets.all(8), child: Text(st.loopLength.isNotEmpty ? st.loopLength : '-', style: const TextStyle(fontSize: 11))),
                               Padding(padding: const EdgeInsets.all(8), child: Text(st.value.isNotEmpty ? st.value : '-', style: const TextStyle(fontSize: 11))),
                               Padding(padding: const EdgeInsets.all(8), child: Text(st.remarks.isNotEmpty ? st.remarks : '-', style: const TextStyle(fontSize: 11))),

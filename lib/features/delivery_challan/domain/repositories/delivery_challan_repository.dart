@@ -118,6 +118,7 @@ class CreateKnittingDetailsInput {
   final String? gstin;
   final String? orderNo;
   final String? fabricType;
+  final String? color;
 
   const CreateKnittingDetailsInput({
     this.godownId,
@@ -128,6 +129,7 @@ class CreateKnittingDetailsInput {
     this.gstin,
     this.orderNo,
     this.fabricType,
+    this.color,
   });
 
   Map<String, dynamic> toJson() {
@@ -140,9 +142,13 @@ class CreateKnittingDetailsInput {
       if (gstin != null && gstin!.isNotEmpty) 'gstin': gstin,
       if (orderNo != null && orderNo!.isNotEmpty) 'orderNo': orderNo,
       if (fabricType != null && fabricType!.isNotEmpty) 'fabricType': fabricType,
+      if (color != null && color!.isNotEmpty) 'color': color,
     };
   }
 }
+
+typedef CreateProcessDetailsInput = CreateKnittingDetailsInput;
+typedef CreateJobworkDetailsInput = CreateKnittingDetailsInput;
 
 abstract class DeliveryChallanRepository {
   Future<DeliveryChallanListResultEntity> getDeliveryChallans({

@@ -408,7 +408,7 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
                       index: 8,
                       icon: Icons.assignment_outlined,
                       activeIcon: Icons.assignment,
-                      label: 'Process Program',
+                      label: 'Jobwork Program',
                       isDrawer: isDrawer,
                     ),
                     _buildNavItem(
@@ -592,7 +592,7 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
       case 7:
         return 'Stock Transfer / Inventory Transfer';
       case 8:
-        return 'Process Program';
+        return 'Jobwork Program';
       case 9:
         return 'Sales Management';
       case 10:
@@ -657,7 +657,7 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
         content = const StockTransferPage();
         break;
       case 8:
-        sectionName = 'Process Program';
+        sectionName = 'Jobwork Program';
         content = const DeliveryChallanPage();
         break;
       case 9:
@@ -756,8 +756,8 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
             onTap: () => setState(() => _selectedTabIndex = 7),
           ),
           _buildStatCard(
-            title: 'Process Program',
-            subtitle: 'Delivery Challan, Knitting Charge & Jobwork',
+            title: 'Jobwork Program',
+            subtitle: 'Knitting, Dyeing & Delivery Challans',
             icon: Icons.assignment_outlined,
             color: Colors.teal.shade700,
             onTap: () => setState(() => _selectedTabIndex = 8),

@@ -86,6 +86,7 @@ class KnittingDetailsModel extends KnittingDetailsEntity {
     super.gstin,
     super.orderNo,
     super.fabricType,
+    super.color,
   });
 
   factory KnittingDetailsModel.fromJson(Map<String, dynamic>? json) {
@@ -114,6 +115,7 @@ class KnittingDetailsModel extends KnittingDetailsEntity {
       gstin: (json['gstin'] ?? '').toString(),
       orderNo: (json['orderNo'] ?? '').toString(),
       fabricType: (json['fabricType'] ?? '').toString(),
+      color: (json['color'] ?? '').toString(),
     );
   }
 
@@ -127,9 +129,13 @@ class KnittingDetailsModel extends KnittingDetailsEntity {
       if (gstin.isNotEmpty) 'gstin': gstin,
       if (orderNo.isNotEmpty) 'orderNo': orderNo,
       if (fabricType.isNotEmpty) 'fabricType': fabricType,
+      if (color.isNotEmpty) 'color': color,
     };
   }
 }
+
+typedef ProcessDetailsModel = KnittingDetailsModel;
+typedef JobworkDetailsModel = KnittingDetailsModel;
 
 class DeliveryChallanItemModel extends DeliveryChallanItemEntity {
   const DeliveryChallanItemModel({

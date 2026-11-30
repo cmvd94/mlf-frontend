@@ -87,6 +87,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
   final TextEditingController _knitterGstinController = TextEditingController();
   final TextEditingController _orderNoController = TextEditingController();
   final TextEditingController _fabricTypeController = TextEditingController();
+  final TextEditingController _colorController = TextEditingController();
   final List<_KnittingSettingRow> _knittingSettingRows = [];
 
   final List<_DeliveryChallanItemRow> _itemRows = [];
@@ -141,6 +142,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
         _knitterGstinController.text = kd.gstin;
         _orderNoController.text = kd.orderNo;
         _fabricTypeController.text = kd.fabricType;
+        _colorController.text = kd.color;
       } else if (edit.consignee.name.isNotEmpty) {
         _knitterNameController.text = edit.consignee.name;
         _knitterAddressController.text = edit.consignee.address;
@@ -171,9 +173,9 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
         _itemRows.add(row);
       }
     } else {
-      _programType = widget.initialProgramType ?? _challanController.selectedType;
+      _programType = widget.initialProgramType ?? _challanController.selectedType ?? ProcessProgramType.knittingProgram;
       _itemRows.add(_DeliveryChallanItemRow());
-      if (_programType == ProcessProgramType.knittingProgram) {
+      if (_programType.isProcessProgram) {
         _knittingSettingRows.add(_KnittingSettingRow());
       }
     }
@@ -208,6 +210,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
     _knitterGstinController.dispose();
     _orderNoController.dispose();
     _fabricTypeController.dispose();
+    _colorController.dispose();
     for (final r in _knittingSettingRows) {
       r.dispose();
     }
@@ -289,9 +292,9 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
   Future<void> _submit() async {
     setState(() => _formErrorMessage = null);
 
-    final bool isKnitting = _programType == ProcessProgramType.knittingProgram;
+    final bool isProcess = _programType.isProcessProgram;
 
-    if (!isKnitting) {
+    if (!isProcess) {
       if (_consignorGodownId == null || _consignorGodownId!.isEmpty) {
         _showError('Please select Consignor (Godown)');
         return;
@@ -305,11 +308,11 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
         return;
       }
     } else {
-      final knitterName = _knitterNameController.text.trim().isNotEmpty
+      final unitName = _knitterNameController.text.trim().isNotEmpty
           ? _knitterNameController.text.trim()
           : (_selectedKnittingGodown?.name ?? '');
-      if (knitterName.isEmpty) {
-        _showError('Please select a Knitter godown or enter Knitter / Unit Name');
+      if (unitName.isEmpty) {
+        _showError('Please select a ${_programType.partyNameLabel} godown or enter ${_programType.partyNameLabel} Name');
         return;
       }
     }
@@ -319,10 +322,11 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
     CreateKnittingDetailsInput? knittingDetailsInput;
     List<CreateKnittingSettingLineInput>? knittingSettingsInput;
 
-    if (isKnitting) {
+    if (isProcess) {
+      final defaultUnitName = _programType == ProcessProgramType.dyeingProgram ? 'Dyeing Unit' : 'Knitting Unit';
       final knitterName = _knitterNameController.text.trim().isNotEmpty
           ? _knitterNameController.text.trim()
-          : (_selectedKnittingGodown?.name ?? 'Knitting Unit');
+          : (_selectedKnittingGodown?.name ?? defaultUnitName);
       final knitterAddress = _knitterAddressController.text.trim().isNotEmpty
           ? _knitterAddressController.text.trim()
           : _selectedKnittingGodown?.address;
@@ -341,13 +345,14 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
         gstin: knitterGstin,
         orderNo: _orderNoController.text.trim(),
         fabricType: _fabricTypeController.text.trim(),
+        color: _colorController.text.trim(),
       );
 
       knittingSettingsInput = _knittingSettingRows
           .map((r) => CreateKnittingSettingLineInput(
                 description: r.descriptionController.text.trim(),
                 dia: r.diaController.text.trim(),
-                gauge: r.gaugeController.text.trim(),
+                gauge: _programType.requiresGauge ? r.gaugeController.text.trim() : '',
                 loopLength: r.loopLengthController.text.trim(),
                 value: r.valueController.text.trim(),
                 remarks: r.remarksController.text.trim(),
@@ -400,7 +405,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
     }
 
     final itemsInput = <CreateDeliveryChallanItemInput>[];
-    if (!isKnitting) {
+    if (!isProcess) {
       for (int i = 0; i < _itemRows.length; i++) {
         final r = _itemRows[i];
         final name = r.itemNameController.text.trim();
@@ -570,12 +575,18 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                   color: Colors.indigo.shade50,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Icon(Icons.precision_manufacturing_outlined, size: 18, color: Colors.indigo),
+                child: Icon(
+                  _programType == ProcessProgramType.dyeingProgram
+                      ? Icons.color_lens_outlined
+                      : Icons.precision_manufacturing_outlined,
+                  size: 18,
+                  color: Colors.indigo,
+                ),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'Knitting Details',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.indigo),
+              Text(
+                _programType.partySectionTitle,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.indigo),
               ),
               const Spacer(),
               if (_selectedKnittingGodown != null)
@@ -586,7 +597,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
             ],
           ),
           const SizedBox(height: 12),
-          // Row 1: Select Unit/Godown + Knitter Name + Phone + GSTIN
+          // Row 1: Select Unit/Godown + Party Name + Phone + GSTIN
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -596,12 +607,12 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                   value: _knittingGodownId,
                   isExpanded: true,
                   isDense: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Select Knitting Unit / Godown',
+                  decoration: InputDecoration(
+                    labelText: 'Select ${_programType.partyNameLabel} / Godown',
                     hintText: 'Choose to auto-fill details',
-                    border: OutlineInputBorder(),
+                    border: const OutlineInputBorder(),
                     isDense: true,
-                    prefixIcon: Icon(Icons.warehouse_outlined, size: 20),
+                    prefixIcon: const Icon(Icons.warehouse_outlined, size: 20),
                   ),
                   items: [
                     const DropdownMenuItem(value: null, child: Text('Custom / None', style: TextStyle(fontSize: 13))),
@@ -621,10 +632,10 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                 flex: 3,
                 child: TextField(
                   controller: _knitterNameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Knitter / Unit Name *',
-                    hintText: 'e.g. Shiva Murugan Knits',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: '${_programType.partyNameLabel} *',
+                    hintText: _programType == ProcessProgramType.dyeingProgram ? 'e.g. Sri Krishna Dyeing' : 'e.g. Shiva Murugan Knits',
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),
@@ -656,18 +667,18 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
             ],
           ),
           const SizedBox(height: 10),
-          // Row 2: Address + Order No + Fabric Type + Machine Details
+          // Row 2: Address + Order No + Fabric Type + Color
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                flex: 4,
+                flex: 3,
                 child: TextField(
                   controller: _knitterAddressController,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Unit Address',
-                    hintText: 'Knitting unit address...',
-                    border: OutlineInputBorder(),
+                    hintText: '${_programType.shortName} unit address...',
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),
@@ -697,6 +708,19 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                   ),
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 1,
+                child: TextField(
+                  controller: _colorController,
+                  decoration: const InputDecoration(
+                    labelText: 'Color',
+                    hintText: 'e.g. Navy Blue',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -712,9 +736,9 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Knitting Program Setting Details for Given Job Work',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.indigo),
+            Text(
+              _programType.settingsTitle,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.indigo),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
@@ -799,19 +823,21 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 1,
-                    child: TextField(
-                      controller: row.gaugeController,
-                      decoration: const InputDecoration(
-                        labelText: 'Gauge',
-                        hintText: '24G',
-                        isDense: true,
-                        border: OutlineInputBorder(),
+                  if (_programType.requiresGauge) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 1,
+                      child: TextField(
+                        controller: row.gaugeController,
+                        decoration: const InputDecoration(
+                          labelText: 'Gauge',
+                          hintText: '24G',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                   const SizedBox(width: 8),
                   Expanded(
                     flex: 2,
@@ -1050,8 +1076,8 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                     ),
                     const SizedBox(height: 14),
 
-                    // Consignor & Consignee Row (For Delivery Challan) OR Knitting Details (For Knitting Program)
-                    if (_programType == ProcessProgramType.knittingProgram)
+                    // Consignor & Consignee Row (For Delivery Challan) OR Process Details (For Knitting / Dyeing Program)
+                    if (_programType.isProcessProgram)
                       _buildKnittingDetailsCard()
                     else
                       Row(
@@ -1146,7 +1172,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                     const SizedBox(height: 16),
 
                     // Goods / Items (For Delivery Challan only)
-                    if (_programType != ProcessProgramType.knittingProgram) ...[
+                    if (!_programType.isProcessProgram) ...[
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -1295,7 +1321,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                         );
                       }),
                     ],
-                    if (_programType == ProcessProgramType.knittingProgram)
+                    if (_programType.isProcessProgram)
                       _buildKnittingSettingsSection(),
                     const SizedBox(height: 12),
 
