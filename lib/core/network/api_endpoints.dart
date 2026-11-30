@@ -86,6 +86,20 @@ class ApiEndpoints {
   static String updateStockTransfer(String id) => '/admin/stock-transfer/update/$id';
   static String deleteStockTransfer(String id) => '/admin/stock-transfer/delete/$id';
 
+  // Process Program
+  static const String createProcessProgram = '/admin/process-program/create';
+  static const String getProcessProgramList = '/admin/process-program/list';
+  static String getProcessProgramById(String id) => '/admin/process-program/$id';
+  static String updateProcessProgram(String id) => '/admin/process-program/update/$id';
+  static String deleteProcessProgram(String id) => '/admin/process-program/delete/$id';
+
+  // Delivery Challan (Aliases for backward compatibility)
+  static const String createDeliveryChallan = createProcessProgram;
+  static const String getDeliveryChallanList = getProcessProgramList;
+  static String getDeliveryChallanById(String id) => getProcessProgramById(id);
+  static String updateDeliveryChallan(String id) => updateProcessProgram(id);
+  static String deleteDeliveryChallan(String id) => deleteProcessProgram(id);
+
   // Sales Entries
   static const String createSale = '/admin/sale/create';
   static const String getSaleList = '/admin/sale/list';

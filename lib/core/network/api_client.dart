@@ -116,6 +116,41 @@ class ApiClient {
     }
   }
 
+  Future<dynamic> put(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    String? token,
+    Duration? timeout,
+  }) async {
+    final effectiveTimeout = timeout ?? AppConstants.requestTimeout;
+    final url = _buildUri(endpoint);
+    AppLogger().i('HTTP PUT $url (body: ${body != null ? jsonEncode(body) : "none"})', tag: 'ApiClient');
+    try {
+      final response = await client
+          .put(
+            url,
+            headers: _headers(token),
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(effectiveTimeout);
+      return _handleResponse(response, url.toString());
+    } on TimeoutException catch (e, st) {
+      AppLogger().e('HTTP PUT Timeout: $url', tag: 'ApiClient', error: e, stackTrace: st);
+      throw NetworkException(message: 'Request timed out. The server may be waking up, please try again.');
+    } on http.ClientException catch (e, st) {
+      AppLogger().e('HTTP PUT ClientException: $url - ${e.message}', tag: 'ApiClient', error: e, stackTrace: st);
+      throw NetworkException(message: 'Network error: ${e.message}');
+    } catch (e, st) {
+      if (e is! ServerException && e is! AuthException && e is! NetworkException) {
+        AppLogger().e('HTTP PUT Unexpected Error: $url - $e', tag: 'ApiClient', error: e, stackTrace: st);
+      }
+      if (e is ServerException || e is AuthException || e is NetworkException) {
+        rethrow;
+      }
+      throw NetworkException(message: 'Unexpected network error: $e');
+    }
+  }
+
   Future<dynamic> patch(
     String endpoint, {
     Map<String, dynamic>? body,

@@ -764,6 +764,7 @@ class StockTransferChallanDialog extends StatelessWidget {
       .challan-box {
         width: 100% !important;
         max-width: 100% !important;
+        height: calc(5in - 8mm) !important;
         min-height: calc(5in - 8mm) !important;
         border: 1.5px solid #000 !important;
         page-break-inside: avoid;
@@ -778,6 +779,7 @@ class StockTransferChallanDialog extends StatelessWidget {
       .challan-box {
         width: 8in;
         max-width: 100%;
+        height: calc(5in - 8mm);
         min-height: calc(5in - 8mm);
         margin: 0 auto;
         background: #fff;
@@ -787,6 +789,8 @@ class StockTransferChallanDialog extends StatelessWidget {
     .challan-box {
       display: flex;
       flex-direction: column;
+      height: calc(5in - 8mm);
+      min-height: calc(5in - 8mm);
     }
     .header-company {
       text-align: center;
@@ -871,6 +875,7 @@ class StockTransferChallanDialog extends StatelessWidget {
       font-size: 9.5px;
     }
     .footer-box {
+      margin-top: auto;
       display: flex;
       justify-content: space-between;
       align-items: flex-end;

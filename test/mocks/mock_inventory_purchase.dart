@@ -793,6 +793,7 @@ class MockStockTransferRepository implements StockTransferRepository {
     required List<CreateStockTransferDestinationInput> destinationItems,
     String? narration,
     bool isGst = false,
+    bool generateDc = true,
   }) async {
     final newTransfer = StockTransferEntity(
       id: 'st_${DateTime.now().millisecondsSinceEpoch}',
@@ -840,6 +841,7 @@ class MockStockTransferRepository implements StockTransferRepository {
     List<CreateStockTransferDestinationInput>? destinationItems,
     String? narration,
     bool? isGst,
+    bool? generateDc,
   }) async {
     final index = transfers.indexWhere((t) => t.id == id);
     if (index == -1) throw Exception('Stock transfer not found');
@@ -886,6 +888,9 @@ class MockStockTransferRepository implements StockTransferRepository {
           ? destinationItems.fold(0.0, (sum, d) => sum + d.quantity)
           : old.totalDestinationQuantity,
       narration: narration ?? old.narration,
+      isGst: isGst ?? old.isGst,
+      generateDc: generateDc ?? old.generateDc,
+      deliveryChallanId: old.deliveryChallanId,
     );
     transfers[index] = updated;
     return updated;

@@ -68,6 +68,7 @@ class _StockTransferEntryDialogState extends State<StockTransferEntryDialog> {
   DateTime _selectedDate = DateTime.now();
   final TextEditingController _narrationController = TextEditingController();
   bool _isGst = false;
+  bool _generateDc = true;
   String? _filterSourceGodownId;
 
   final List<_SourceItemRow> _sourceRows = [];
@@ -99,6 +100,7 @@ class _StockTransferEntryDialogState extends State<StockTransferEntryDialog> {
       _selectedDate = widget.transferToEdit!.date;
       _narrationController.text = widget.transferToEdit!.narration;
       _isGst = widget.transferToEdit!.isGst;
+      _generateDc = widget.transferToEdit!.generateDc;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -367,6 +369,7 @@ class _StockTransferEntryDialogState extends State<StockTransferEntryDialog> {
           destinationItems: destInputs,
           narration: _narrationController.text.trim(),
           isGst: _isGst,
+          generateDc: _generateDc,
         );
       } else {
         success = await _transferController.createStockTransfer(
@@ -375,6 +378,7 @@ class _StockTransferEntryDialogState extends State<StockTransferEntryDialog> {
           destinationItems: destInputs,
           narration: _narrationController.text.trim(),
           isGst: _isGst,
+          generateDc: _generateDc,
         );
       }
 
@@ -540,6 +544,29 @@ class _StockTransferEntryDialogState extends State<StockTransferEntryDialog> {
                                 ],
                               ),
                             ),
+                            if (!_isEditMode) ...[
+                              const SizedBox(width: 12),
+                              InkWell(
+                                onTap: () => setState(() => _generateDc = !_generateDc),
+                                borderRadius: BorderRadius.circular(4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Checkbox(
+                                      value: _generateDc,
+                                      activeColor: AppColors.primary,
+                                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      onChanged: (val) => setState(() => _generateDc = val ?? true),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    const Text(
+                                      'Generate DC',
+                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryDark),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         if (_allGodowns.isNotEmpty)

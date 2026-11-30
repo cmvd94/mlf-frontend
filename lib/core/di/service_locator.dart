@@ -68,6 +68,12 @@ import '../../features/stock_transfer/data/repositories/stock_transfer_repositor
 import '../../features/stock_transfer/domain/repositories/stock_transfer_repository.dart';
 import '../../features/stock_transfer/presentation/controllers/stock_transfer_controller.dart';
 
+// Delivery Challan
+import '../../features/delivery_challan/data/datasources/delivery_challan_remote_data_source.dart';
+import '../../features/delivery_challan/data/repositories/delivery_challan_repository_impl.dart';
+import '../../features/delivery_challan/domain/repositories/delivery_challan_repository.dart';
+import '../../features/delivery_challan/presentation/controllers/delivery_challan_controller.dart';
+
 // Sales
 import '../../features/sales/data/datasources/sales_remote_data_source.dart';
 import '../../features/sales/data/repositories/sales_repository_impl.dart';
@@ -311,6 +317,22 @@ class ServiceLocator {
 
     final stockTransferController = StockTransferController(repository: stockTransferRepository);
     sl._register<StockTransferController>(stockTransferController);
+
+    // Delivery Challan Data Sources, Repositories & Controller
+    final deliveryChallanRemoteDataSource = DeliveryChallanRemoteDataSourceImpl(apiClient: apiClient);
+    sl._register<DeliveryChallanRemoteDataSource>(deliveryChallanRemoteDataSource);
+    sl._register<ProcessProgramRemoteDataSource>(deliveryChallanRemoteDataSource);
+
+    final deliveryChallanRepository = DeliveryChallanRepositoryImpl(
+      remoteDataSource: deliveryChallanRemoteDataSource,
+      localDataSource: authLocalDataSource,
+    );
+    sl._register<DeliveryChallanRepository>(deliveryChallanRepository);
+    sl._register<ProcessProgramRepository>(deliveryChallanRepository);
+
+    final deliveryChallanController = DeliveryChallanController(repository: deliveryChallanRepository);
+    sl._register<DeliveryChallanController>(deliveryChallanController);
+    sl._register<ProcessProgramController>(deliveryChallanController);
 
     // 14. Sales Data Sources, Repositories & Controller
     final salesRemoteDataSource = SalesRemoteDataSourceImpl(apiClient: apiClient);

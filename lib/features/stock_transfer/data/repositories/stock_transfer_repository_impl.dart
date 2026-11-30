@@ -66,6 +66,7 @@ class StockTransferRepositoryImpl implements StockTransferRepository {
     required List<CreateStockTransferDestinationInput> destinationItems,
     String? narration,
     bool isGst = false,
+    bool generateDc = true,
   }) async {
     final token = await _getToken();
 
@@ -75,6 +76,7 @@ class StockTransferRepositoryImpl implements StockTransferRepository {
       'destinationItems': destinationItems.map((d) => d.toJson()).toList(),
       if (narration != null && narration.isNotEmpty) 'narration': narration,
       'isGst': isGst,
+      'generateDc': generateDc,
     };
 
     return await remoteDataSource.createStockTransfer(body, token: token);
@@ -88,6 +90,7 @@ class StockTransferRepositoryImpl implements StockTransferRepository {
     List<CreateStockTransferDestinationInput>? destinationItems,
     String? narration,
     bool? isGst,
+    bool? generateDc,
   }) async {
     final token = await _getToken();
 
@@ -100,6 +103,7 @@ class StockTransferRepositoryImpl implements StockTransferRepository {
         'destinationItems': destinationItems.map((d) => d.toJson()).toList(),
       if (narration != null) 'narration': narration,
       if (isGst != null) 'isGst': isGst,
+      if (generateDc != null) 'generateDc': generateDc,
     };
 
     return await remoteDataSource.updateStockTransfer(id, body, token: token);

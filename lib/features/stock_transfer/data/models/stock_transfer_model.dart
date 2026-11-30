@@ -169,6 +169,8 @@ class StockTransferModel extends StockTransferEntity {
     super.totalDestinationAmount,
     super.narration,
     super.isGst,
+    super.deliveryChallanId,
+    super.generateDc,
     super.createdByName,
     super.createdAt,
   });
@@ -194,6 +196,12 @@ class StockTransferModel extends StockTransferEntity {
     final createdByObj = json['createdBy'] is Map ? json['createdBy'] as Map<String, dynamic> : null;
     final createdByName = createdByObj?['name']?.toString() ?? '';
 
+    final dcId = (json['deliveryChallanId'] is Map
+            ? json['deliveryChallanId']['_id']
+            : json['deliveryChallanId'])
+        ?.toString();
+    final genDc = json['generateDc'] != false;
+
     return StockTransferModel(
       id: (json['_id'] ?? json['id'] ?? '').toString(),
       transferNumber: (json['transferNumber'] ?? '').toString(),
@@ -206,6 +214,8 @@ class StockTransferModel extends StockTransferEntity {
       totalDestinationAmount: (json['totalDestinationAmount'] as num?)?.toDouble() ?? 0.0,
       narration: (json['narration'] ?? '').toString(),
       isGst: json['isGst'] == true,
+      deliveryChallanId: dcId,
+      generateDc: genDc,
       createdByName: createdByName,
       createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'].toString()) : null,
     );

@@ -25,6 +25,7 @@ abstract class StockTransferRepository {
     required List<CreateStockTransferDestinationInput> destinationItems,
     String? narration,
     bool isGst = false,
+    bool generateDc = true,
   });
 
   Future<StockTransferEntity> updateStockTransfer({
@@ -34,6 +35,7 @@ abstract class StockTransferRepository {
     List<CreateStockTransferDestinationInput>? destinationItems,
     String? narration,
     bool? isGst,
+    bool? generateDc,
   });
 
   Future<void> deleteStockTransfer(String id);

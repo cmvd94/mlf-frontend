@@ -134,6 +134,8 @@ class StockTransferEntity {
   final double totalDestinationAmount;
   final String narration;
   final bool isGst;
+  final String? deliveryChallanId;
+  final bool generateDc;
   final String createdByName;
   final DateTime? createdAt;
 
@@ -149,6 +151,8 @@ class StockTransferEntity {
     this.totalDestinationAmount = 0.0,
     this.narration = '',
     this.isGst = false,
+    this.deliveryChallanId,
+    this.generateDc = true,
     this.createdByName = '',
     this.createdAt,
   });
