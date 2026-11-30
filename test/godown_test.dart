@@ -14,6 +14,7 @@ import 'package:mlf_frontend/features/admin/domain/usecases/update_godown_is_act
 import 'package:mlf_frontend/features/admin/domain/usecases/update_godown_usecase.dart';
 import 'package:mlf_frontend/features/admin/presentation/controllers/godown_controller.dart';
 import 'package:mlf_frontend/features/admin/presentation/pages/godown_management_page.dart';
+import 'package:mlf_frontend/features/auth/domain/entities/user_entity.dart';
 
 class MockGodownRepository implements GodownRepository {
   List<GodownEntity> godowns = [];
@@ -427,7 +428,15 @@ void main() {
         MaterialApp(
           theme: AppTheme.lightTheme,
           home: Scaffold(
-            body: GodownManagementPage(controller: controller),
+            body: GodownManagementPage(
+              controller: controller,
+              currentUser: const UserEntity(
+                id: '1',
+                phoneNumber: '9626298790',
+                role: 'SUPER_ADMIN',
+                token: 'mock',
+              ),
+            ),
           ),
         ),
       );

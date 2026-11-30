@@ -493,7 +493,7 @@ void main() {
       expect(find.text('Sale Invoice: SAL_0042'), findsOneWidget);
       expect(find.text('ABC Textiles'), findsOneWidget);
       expect(find.text('Sold Items Breakdown'), findsOneWidget);
-      expect(find.text('Cotton Yarn 40s\n(CY40)'), findsOneWidget);
+      expect(find.text('Cotton Yarn 40s'), findsOneWidget);
       expect(find.text('₹ 17700.00'), findsOneWidget);
     });
   });

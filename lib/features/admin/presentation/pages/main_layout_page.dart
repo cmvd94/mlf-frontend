@@ -52,7 +52,7 @@ class _MainLayoutPageState extends State<MainLayoutPage> {
   @override
   void initState() {
     super.initState();
-    _selectedTabIndex = _isSuperAdmin ? 1 : 0;
+    _selectedTabIndex = 0;
     _adminController = sl<AdminController>();
     _godownController = sl<GodownController>();
     _inventoryController = sl<InventoryController>();
