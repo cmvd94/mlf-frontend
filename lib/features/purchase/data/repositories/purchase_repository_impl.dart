@@ -26,6 +26,9 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     String? itemId,
     String? purchaseTypeId,
     String? godownId,
+    bool? isGstBill,
+    DateTime? startDate,
+    DateTime? endDate,
   }) async {
     final token = await _getToken();
     return await remoteDataSource.getPurchases(
@@ -36,6 +39,9 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
       itemId: itemId,
       purchaseTypeId: purchaseTypeId,
       godownId: godownId,
+      isGstBill: isGstBill,
+      startDate: startDate,
+      endDate: endDate,
       token: token,
     );
   }

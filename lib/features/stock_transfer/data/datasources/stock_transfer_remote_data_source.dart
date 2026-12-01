@@ -12,6 +12,9 @@ abstract class StockTransferRemoteDataSource {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? sourceItemId,
+    String? destinationItemId,
+    bool? isGst,
     String? token,
   });
 
@@ -44,6 +47,9 @@ class StockTransferRemoteDataSourceImpl implements StockTransferRemoteDataSource
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? sourceItemId,
+    String? destinationItemId,
+    bool? isGst,
     String? token,
   }) async {
     final queryParams = <String, dynamic>{
@@ -53,6 +59,9 @@ class StockTransferRemoteDataSourceImpl implements StockTransferRemoteDataSource
       if (godownId != null && godownId.isNotEmpty) 'godownId': godownId,
       if (fromDate != null && fromDate.isNotEmpty) 'fromDate': fromDate,
       if (toDate != null && toDate.isNotEmpty) 'toDate': toDate,
+      if (sourceItemId != null && sourceItemId.isNotEmpty) 'sourceItemId': sourceItemId,
+      if (destinationItemId != null && destinationItemId.isNotEmpty) 'destinationItemId': destinationItemId,
+      if (isGst != null) 'isGst': isGst,
     };
 
     final response = await apiClient.get(

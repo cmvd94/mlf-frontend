@@ -10,6 +10,9 @@ abstract class DebitNoteRepository {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
+    String? salesTypeId,
   });
 
   Future<DebitNoteEntity> getDebitNoteById(String id);

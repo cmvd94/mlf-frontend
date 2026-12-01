@@ -9,6 +9,9 @@ abstract class CreditNoteRepository {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
+    String? purchaseTypeId,
   });
 
   Future<CreditNoteEntity> getCreditNoteById(String id);

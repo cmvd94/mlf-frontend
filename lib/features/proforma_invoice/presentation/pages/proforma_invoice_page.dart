@@ -366,6 +366,64 @@ class _ProformaInvoicePageState extends State<ProformaInvoicePage> {
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              SizedBox(
+                width: 200,
+                child: DropdownButtonFormField<String?>(
+                  key: ValueKey(_piController.selectedSalesTypeId),
+                  initialValue: _piController.selectedSalesTypeId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Sales Type', isDense: true),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('All Types')),
+                    ..._inventoryController.salesTypes.map((x) => DropdownMenuItem<String?>(value: x.id, child: Text(x.name, overflow: TextOverflow.ellipsis))),
+                  ],
+                  onChanged: _piController.setSalesTypeFilter,
+                ),
+              ),
+              SizedBox(
+                width: 200,
+                child: DropdownButtonFormField<String?>(
+                  key: ValueKey(_piController.selectedItemId),
+                  initialValue: _piController.selectedItemId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Item', isDense: true),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('All Items')),
+                    ..._inventoryController.items.map((x) => DropdownMenuItem<String?>(value: x.id, child: Text(x.name, overflow: TextOverflow.ellipsis))),
+                  ],
+                  onChanged: _piController.setItemFilter,
+                ),
+              ),
+              DropdownButtonFormField<bool?>(
+                key: ValueKey(_piController.isGstFilter),
+                initialValue: _piController.isGstFilter,
+                decoration: const InputDecoration(labelText: 'Tax', isDense: true),
+                items: const [
+                  DropdownMenuItem<bool?>(value: null, child: Text('All')),
+                  DropdownMenuItem<bool?>(value: true, child: Text('GST')),
+                  DropdownMenuItem<bool?>(value: false, child: Text('Non-GST')),
+                ],
+                onChanged: _piController.setGstFilter,
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.date_range, size: 16),
+                label: Text(_piController.fromDate != null && _piController.toDate != null
+                    ? '${_piController.fromDate!.day}/${_piController.fromDate!.month} - ${_piController.toDate!.day}/${_piController.toDate!.month}'
+                    : 'Current Month'),
+                onPressed: () async {
+                  final picked = await showDateRangePicker(context: context, firstDate: DateTime(2000), lastDate: DateTime(2100),
+                    initialDateRange: _piController.fromDate != null && _piController.toDate != null
+                        ? DateTimeRange(start: _piController.fromDate!, end: _piController.toDate!) : null);
+                  if (picked != null) _piController.setDateRange(picked.start, picked.end);
+                },
+              ),
+            ],
+          ),
         ],
       ),
     );

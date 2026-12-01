@@ -9,6 +9,9 @@ abstract class PurchaseRepository {
     String? itemId,
     String? purchaseTypeId,
     String? godownId,
+    bool? isGstBill,
+    DateTime? startDate,
+    DateTime? endDate,
   });
 
   Future<PurchaseEntity> getPurchaseById(String id);

@@ -11,19 +11,26 @@ abstract class PurchaseOrderRemoteDataSource {
     String? itemId,
     String? purchaseTypeId,
     String? godownId,
+    bool? isGstBill,
+    DateTime? startDate,
+    DateTime? endDate,
     String? token,
   });
 
   Future<PurchaseOrderModel> getPurchaseOrderById(String id, {String? token});
 
-  Future<PurchaseOrderModel> createPurchaseOrder(Map<String, dynamic> body, {String? token});
+  Future<PurchaseOrderModel> createPurchaseOrder(Map<String, dynamic> body,
+      {String? token});
 
-  Future<PurchaseOrderModel> updatePurchaseOrder(String id, Map<String, dynamic> body, {String? token});
+  Future<PurchaseOrderModel> updatePurchaseOrder(
+      String id, Map<String, dynamic> body,
+      {String? token});
 
   Future<void> deletePurchaseOrder(String id, {String? token});
 }
 
-class PurchaseOrderRemoteDataSourceImpl implements PurchaseOrderRemoteDataSource {
+class PurchaseOrderRemoteDataSourceImpl
+    implements PurchaseOrderRemoteDataSource {
   final ApiClient apiClient;
 
   PurchaseOrderRemoteDataSourceImpl({required this.apiClient});
@@ -37,6 +44,9 @@ class PurchaseOrderRemoteDataSourceImpl implements PurchaseOrderRemoteDataSource
     String? itemId,
     String? purchaseTypeId,
     String? godownId,
+    bool? isGstBill,
+    DateTime? startDate,
+    DateTime? endDate,
     String? token,
   }) async {
     final queryParams = <String, dynamic>{
@@ -45,8 +55,12 @@ class PurchaseOrderRemoteDataSourceImpl implements PurchaseOrderRemoteDataSource
       if (search != null && search.isNotEmpty) 'search': search,
       if (partyId != null && partyId.isNotEmpty) 'partyId': partyId,
       if (itemId != null && itemId.isNotEmpty) 'itemId': itemId,
-      if (purchaseTypeId != null && purchaseTypeId.isNotEmpty) 'purchaseTypeId': purchaseTypeId,
+      if (purchaseTypeId != null && purchaseTypeId.isNotEmpty)
+        'purchaseTypeId': purchaseTypeId,
       if (godownId != null && godownId.isNotEmpty) 'godownId': godownId,
+      if (isGstBill != null) 'isGstBill': isGstBill,
+      if (startDate != null) 'startDate': startDate.toIso8601String().split('T').first,
+      if (endDate != null) 'endDate': endDate.toIso8601String().split('T').first,
     };
 
     final response = await apiClient.get(
@@ -60,32 +74,39 @@ class PurchaseOrderRemoteDataSourceImpl implements PurchaseOrderRemoteDataSource
   }
 
   @override
-  Future<PurchaseOrderModel> getPurchaseOrderById(String id, {String? token}) async {
+  Future<PurchaseOrderModel> getPurchaseOrderById(String id,
+      {String? token}) async {
     final response = await apiClient.get(
       ApiEndpoints.getPurchaseOrderById(id),
       token: token,
     );
-    return PurchaseOrderModel.fromJson(response['data'] as Map<String, dynamic>);
+    return PurchaseOrderModel.fromJson(
+        response['data'] as Map<String, dynamic>);
   }
 
   @override
-  Future<PurchaseOrderModel> createPurchaseOrder(Map<String, dynamic> body, {String? token}) async {
+  Future<PurchaseOrderModel> createPurchaseOrder(Map<String, dynamic> body,
+      {String? token}) async {
     final response = await apiClient.post(
       ApiEndpoints.createPurchaseOrder,
       body: body,
       token: token,
     );
-    return PurchaseOrderModel.fromJson(response['data'] as Map<String, dynamic>);
+    return PurchaseOrderModel.fromJson(
+        response['data'] as Map<String, dynamic>);
   }
 
   @override
-  Future<PurchaseOrderModel> updatePurchaseOrder(String id, Map<String, dynamic> body, {String? token}) async {
+  Future<PurchaseOrderModel> updatePurchaseOrder(
+      String id, Map<String, dynamic> body,
+      {String? token}) async {
     final response = await apiClient.patch(
       ApiEndpoints.updatePurchaseOrder(id),
       body: body,
       token: token,
     );
-    return PurchaseOrderModel.fromJson(response['data'] as Map<String, dynamic>);
+    return PurchaseOrderModel.fromJson(
+        response['data'] as Map<String, dynamic>);
   }
 
   @override

@@ -455,8 +455,8 @@ class _StockTransferEntryDialogState extends State<StockTransferEntryDialog> {
                                 children: [
                                   Text(
                                     _isEditMode
-                                        ? 'Inventory Voucher Alteration - Stock Journal (${widget.transferToEdit!.transferNumber})'
-                                        : 'Inventory Voucher Creation - Stock Journal',
+                                        ? 'Edit Stock Transfer (${widget.transferToEdit!.transferNumber})'
+                                        : 'New Stock Transfer',
                                     style: TextStyle(
                                       fontSize: isMobile ? 15 : 18,
                                       fontWeight: FontWeight.bold,
@@ -515,7 +515,7 @@ class _StockTransferEntryDialogState extends State<StockTransferEntryDialog> {
                             const Icon(Icons.calendar_today, size: 16, color: AppColors.primary),
                             const SizedBox(width: 8),
                             Text(
-                              'Voucher Date: $formattedDate',
+                              'Transfer Date: $formattedDate',
                               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                             ),
                             const SizedBox(width: 8),

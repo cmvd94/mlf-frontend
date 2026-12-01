@@ -274,6 +274,46 @@ class _CreditNotePageState extends State<CreditNotePage> {
 
                         // Godown Filter
                         SizedBox(
+                          width: isMobile ? double.infinity : 190,
+                          child: DropdownButtonFormField<String?>(
+                            key: ValueKey(_creditNoteController.selectedPurchaseTypeId),
+                            initialValue: _creditNoteController.selectedPurchaseTypeId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Credit Note Type', isDense: true),
+                            items: [
+                              const DropdownMenuItem<String?>(value: null, child: Text('All Types')),
+                              ..._inventoryController.purchaseTypes.map((x) => DropdownMenuItem<String?>(value: x.id, child: Text(x.name, overflow: TextOverflow.ellipsis))),
+                            ],
+                            onChanged: _creditNoteController.setTypeFilter,
+                          ),
+                        ),
+                        SizedBox(
+                          width: isMobile ? double.infinity : 190,
+                          child: DropdownButtonFormField<String?>(
+                            key: ValueKey(_creditNoteController.selectedItemId),
+                            initialValue: _creditNoteController.selectedItemId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Item', isDense: true),
+                            items: [
+                              const DropdownMenuItem<String?>(value: null, child: Text('All Items')),
+                              ..._inventoryController.items.map((x) => DropdownMenuItem<String?>(value: x.id, child: Text(x.name, overflow: TextOverflow.ellipsis))),
+                            ],
+                            onChanged: _creditNoteController.setItemFilter,
+                          ),
+                        ),
+                        DropdownButtonFormField<bool?>(
+                          key: ValueKey(_creditNoteController.isGstFilter),
+                          initialValue: _creditNoteController.isGstFilter,
+                          decoration: const InputDecoration(labelText: 'Tax', isDense: true),
+                          items: const [
+                            DropdownMenuItem<bool?>(value: null, child: Text('All')),
+                            DropdownMenuItem<bool?>(value: true, child: Text('GST')),
+                            DropdownMenuItem<bool?>(value: false, child: Text('Non-GST')),
+                          ],
+                          onChanged: _creditNoteController.setGstFilter,
+                        ),
+                        // Godown Filter
+                        SizedBox(
                           width: 200,
                           child: DropdownButtonFormField<String>(
                             isExpanded: true,
@@ -301,7 +341,7 @@ class _CreditNotePageState extends State<CreditNotePage> {
                           label: Text(
                             _creditNoteController.fromDate != null && _creditNoteController.toDate != null
                                 ? '${_creditNoteController.fromDate!.day}/${_creditNoteController.fromDate!.month} - ${_creditNoteController.toDate!.day}/${_creditNoteController.toDate!.month}'
-                                : 'Select Date Range',
+                                : 'Current Month',
                           ),
                           onPressed: _selectDateRange,
                         ),
@@ -310,6 +350,9 @@ class _CreditNotePageState extends State<CreditNotePage> {
                         if (_searchController.text.isNotEmpty ||
                             _creditNoteController.selectedPartyId != null ||
                             _creditNoteController.selectedGodownId != null ||
+                            _creditNoteController.selectedItemId != null ||
+                            _creditNoteController.isGstFilter != null ||
+                            _creditNoteController.selectedPurchaseTypeId != null ||
                             _creditNoteController.fromDate != null)
                           TextButton.icon(
                             icon: const Icon(Icons.clear_all, size: 18),

@@ -11,7 +11,10 @@ abstract class CreditNoteRemoteDataSource {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
     String? token,
+    String? purchaseTypeId,
   });
 
   Future<CreditNoteModel> getCreditNoteById(String id, {String? token});
@@ -37,7 +40,10 @@ class CreditNoteRemoteDataSourceImpl implements CreditNoteRemoteDataSource {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
     String? token,
+    String? purchaseTypeId,
   }) async {
     final queryParams = <String, dynamic>{
       'page': page,
@@ -47,6 +53,9 @@ class CreditNoteRemoteDataSourceImpl implements CreditNoteRemoteDataSource {
       if (godownId != null && godownId.isNotEmpty) 'godownId': godownId,
       if (fromDate != null && fromDate.isNotEmpty) 'fromDate': fromDate,
       if (toDate != null && toDate.isNotEmpty) 'toDate': toDate,
+      if (itemId != null && itemId.isNotEmpty) 'itemId': itemId,
+      if (isGstBill != null) 'isGstBill': isGstBill.toString(),
+      if (purchaseTypeId != null && purchaseTypeId.isNotEmpty) 'purchaseTypeId': purchaseTypeId,
     };
 
     final response = await apiClient.get(

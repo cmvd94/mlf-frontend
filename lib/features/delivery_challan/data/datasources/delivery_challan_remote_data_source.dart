@@ -13,6 +13,7 @@ abstract class DeliveryChallanRemoteDataSource {
     String? fromDate,
     String? toDate,
     bool? isGst,
+    String? itemId,
     String? token,
   });
 
@@ -39,6 +40,7 @@ class DeliveryChallanRemoteDataSourceImpl implements DeliveryChallanRemoteDataSo
     String? fromDate,
     String? toDate,
     bool? isGst,
+    String? itemId,
     String? token,
   }) async {
     final queryParams = <String, dynamic>{
@@ -50,6 +52,7 @@ class DeliveryChallanRemoteDataSourceImpl implements DeliveryChallanRemoteDataSo
       if (fromDate != null && fromDate.isNotEmpty) 'fromDate': fromDate,
       if (toDate != null && toDate.isNotEmpty) 'toDate': toDate,
       if (isGst != null) 'isGst': isGst.toString(),
+      if (itemId != null && itemId.isNotEmpty) 'itemId': itemId,
     };
 
     final response = await apiClient.get(

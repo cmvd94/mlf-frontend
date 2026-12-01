@@ -25,6 +25,9 @@ class StockTransferRepositoryImpl implements StockTransferRepository {
     String? godownId,
     DateTime? fromDate,
     DateTime? toDate,
+    String? sourceItemId,
+    String? destinationItemId,
+    bool? isGst,
   }) async {
     final token = await _getToken();
     return await remoteDataSource.getStockTransfers(
@@ -32,8 +35,11 @@ class StockTransferRepositoryImpl implements StockTransferRepository {
       limit: limit,
       search: search,
       godownId: godownId,
-      fromDate: fromDate?.toIso8601String(),
-      toDate: toDate?.toIso8601String(),
+      fromDate: fromDate?.toIso8601String().split('T').first,
+      toDate: toDate?.toIso8601String().split('T').first,
+      sourceItemId: sourceItemId,
+      destinationItemId: destinationItemId,
+      isGst: isGst,
       token: token,
     );
   }

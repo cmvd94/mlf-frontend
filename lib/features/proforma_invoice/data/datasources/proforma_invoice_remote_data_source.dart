@@ -13,6 +13,8 @@ abstract class ProformaInvoiceRemoteDataSource {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
     String? token,
   });
 
@@ -48,6 +50,8 @@ class ProformaInvoiceRemoteDataSourceImpl implements ProformaInvoiceRemoteDataSo
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
     String? token,
   }) async {
     final queryParams = <String, dynamic>{
@@ -59,6 +63,8 @@ class ProformaInvoiceRemoteDataSourceImpl implements ProformaInvoiceRemoteDataSo
       if (godownId != null && godownId.isNotEmpty) 'godownId': godownId,
       if (fromDate != null && fromDate.isNotEmpty) 'fromDate': fromDate,
       if (toDate != null && toDate.isNotEmpty) 'toDate': toDate,
+      if (itemId != null && itemId.isNotEmpty) 'itemId': itemId,
+      if (isGstBill != null) 'isGstBill': isGstBill.toString(),
     };
 
     final response = await apiClient.get(

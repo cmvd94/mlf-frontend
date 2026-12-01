@@ -12,7 +12,10 @@ abstract class SalesRemoteDataSource {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
     String? token,
+    String? salesTypeId,
   });
 
   Future<SaleModel> getSaleById(String id, {String? token});
@@ -46,7 +49,10 @@ class SalesRemoteDataSourceImpl implements SalesRemoteDataSource {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
     String? token,
+    String? salesTypeId,
   }) async {
     final queryParams = <String, dynamic>{
       'page': page,
@@ -56,6 +62,9 @@ class SalesRemoteDataSourceImpl implements SalesRemoteDataSource {
       if (godownId != null && godownId.isNotEmpty) 'godownId': godownId,
       if (fromDate != null && fromDate.isNotEmpty) 'fromDate': fromDate,
       if (toDate != null && toDate.isNotEmpty) 'toDate': toDate,
+      if (itemId != null && itemId.isNotEmpty) 'itemId': itemId,
+      if (isGstBill != null) 'isGstBill': isGstBill.toString(),
+      if (salesTypeId != null && salesTypeId.isNotEmpty) 'salesTypeId': salesTypeId,
     };
 
     final response = await apiClient.get(

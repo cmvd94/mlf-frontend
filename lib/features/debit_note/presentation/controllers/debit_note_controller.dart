@@ -46,12 +46,19 @@ class DebitNoteController extends ChangeNotifier {
   String? _searchQuery;
   String? get searchQuery => _searchQuery;
 
+  String? _selectedSalesTypeId;
+  String? get selectedSalesTypeId => _selectedSalesTypeId;
+
   String? _selectedPartyId;
   String? get selectedPartyId => _selectedPartyId;
 
   String? _selectedGodownId;
   String? get selectedGodownId => _selectedGodownId;
 
+  String? _selectedItemId;
+  String? get selectedItemId => _selectedItemId;
+  bool? _isGstFilter;
+  bool? get isGstFilter => _isGstFilter;
   DateTime? _fromDate;
   DateTime? get fromDate => _fromDate;
 
@@ -79,6 +86,10 @@ class DebitNoteController extends ChangeNotifier {
     fetchDebitNotes(page: 1, reset: true);
   }
 
+  void setItemFilter(String? value) { _selectedItemId = value; fetchDebitNotes(page: 1, reset: true); }
+  void setGstFilter(bool? value) { _isGstFilter = value; fetchDebitNotes(page: 1, reset: true); }
+  void setTypeFilter(String? value) { _selectedSalesTypeId = value; fetchDebitNotes(page: 1, reset: true); }
+
   void setDateRange(DateTime? from, DateTime? to) {
     _fromDate = from;
     _toDate = to;
@@ -88,6 +99,9 @@ class DebitNoteController extends ChangeNotifier {
   void clearFilters() {
     _searchQuery = null;
     _selectedPartyId = null;
+    _selectedItemId = null;
+    _isGstFilter = null;
+    _selectedSalesTypeId = null;
     _selectedGodownId = null;
     _fromDate = null;
     _toDate = null;
@@ -111,6 +125,9 @@ class DebitNoteController extends ChangeNotifier {
         godownId: _selectedGodownId,
         fromDate: fromStr,
         toDate: toStr,
+        itemId: _selectedItemId,
+        isGstBill: _isGstFilter,
+        salesTypeId: _selectedSalesTypeId,
       );
 
       _debitNotes = result.debitNotes;

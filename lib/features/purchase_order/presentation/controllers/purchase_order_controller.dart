@@ -24,10 +24,26 @@ class PurchaseOrderController extends ChangeNotifier {
   String _searchQuery = '';
   String get searchQuery => _searchQuery;
 
+  String? _purchaseTypeId;
+  String? get purchaseTypeId => _purchaseTypeId;
+
+  String? _itemId;
+  String? get itemId => _itemId;
+
+  bool? _isGstBill;
+  bool? get isGstBill => _isGstBill;
+
+  DateTime? _startDate;
+  DateTime? get startDate => _startDate;
+
+  DateTime? _endDate;
+  DateTime? get endDate => _endDate;
+
   List<PurchaseOrderEntity> _purchaseOrders = [];
   List<PurchaseOrderEntity> get purchaseOrders => _purchaseOrders;
 
-  PurchaseOrderPaginationEntity _pagination = const PurchaseOrderPaginationEntity();
+  PurchaseOrderPaginationEntity _pagination =
+      const PurchaseOrderPaginationEntity();
   PurchaseOrderPaginationEntity get pagination => _pagination;
 
   int _currentPage = 1;
@@ -48,8 +64,27 @@ class PurchaseOrderController extends ChangeNotifier {
     fetchPurchaseOrders();
   }
 
+  void applyFilters({
+    String? purchaseTypeId,
+    String? itemId,
+    bool? isGstBill,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    _purchaseTypeId = purchaseTypeId;
+    _itemId = itemId;
+    _isGstBill = isGstBill;
+    _startDate = startDate;
+    _endDate = endDate;
+    _currentPage = 1;
+    fetchPurchaseOrders(reset: true);
+  }
+
+  void clearFilters() => applyFilters();
+
   void setPage(int page) {
-    if (page < 1 || (page > _pagination.totalPages && _pagination.totalPages > 0)) {
+    if (page < 1 ||
+        (page > _pagination.totalPages && _pagination.totalPages > 0)) {
       return;
     }
     _currentPage = page;
@@ -90,6 +125,11 @@ class PurchaseOrderController extends ChangeNotifier {
         page: _currentPage,
         limit: _limit,
         search: _searchQuery,
+        purchaseTypeId: _purchaseTypeId,
+        itemId: _itemId,
+        isGstBill: _isGstBill,
+        startDate: _startDate,
+        endDate: _endDate,
       );
       _purchaseOrders = result.purchaseOrders;
       _pagination = result.pagination;
@@ -100,7 +140,8 @@ class PurchaseOrderController extends ChangeNotifier {
       );
     } catch (e) {
       _errorMessage = cleanErrorMessage(e);
-      AppLogger().e('Failed to load purchase orders: $e', tag: 'PurchaseOrderCtrl');
+      AppLogger()
+          .e('Failed to load purchase orders: $e', tag: 'PurchaseOrderCtrl');
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -136,12 +177,14 @@ class PurchaseOrderController extends ChangeNotifier {
         notes: notes,
       );
       _successMessage = 'Purchase order created successfully';
-      AppLogger().i('Purchase order created successfully', tag: 'PurchaseOrderCtrl');
+      AppLogger()
+          .i('Purchase order created successfully', tag: 'PurchaseOrderCtrl');
       await fetchPurchaseOrders(page: 1, reset: true);
       return true;
     } catch (e) {
       _errorMessage = cleanErrorMessage(e);
-      AppLogger().e('Failed to create purchase order: $e', tag: 'PurchaseOrderCtrl');
+      AppLogger()
+          .e('Failed to create purchase order: $e', tag: 'PurchaseOrderCtrl');
       return false;
     } finally {
       _isSaving = false;
@@ -178,12 +221,14 @@ class PurchaseOrderController extends ChangeNotifier {
         notes: notes,
       );
       _successMessage = 'Purchase order updated successfully';
-      AppLogger().i('Purchase order updated successfully', tag: 'PurchaseOrderCtrl');
+      AppLogger()
+          .i('Purchase order updated successfully', tag: 'PurchaseOrderCtrl');
       await fetchPurchaseOrders(page: _currentPage);
       return true;
     } catch (e) {
       _errorMessage = cleanErrorMessage(e);
-      AppLogger().e('Failed to update purchase order: $e', tag: 'PurchaseOrderCtrl');
+      AppLogger()
+          .e('Failed to update purchase order: $e', tag: 'PurchaseOrderCtrl');
       return false;
     } finally {
       _isSaving = false;
@@ -200,12 +245,14 @@ class PurchaseOrderController extends ChangeNotifier {
     try {
       await repository.deletePurchaseOrder(id);
       _successMessage = 'Purchase order deleted successfully';
-      AppLogger().i('Purchase order deleted successfully', tag: 'PurchaseOrderCtrl');
+      AppLogger()
+          .i('Purchase order deleted successfully', tag: 'PurchaseOrderCtrl');
       await fetchPurchaseOrders();
       return true;
     } catch (e) {
       _errorMessage = cleanErrorMessage(e);
-      AppLogger().e('Failed to delete purchase order: $e', tag: 'PurchaseOrderCtrl');
+      AppLogger()
+          .e('Failed to delete purchase order: $e', tag: 'PurchaseOrderCtrl');
       return false;
     } finally {
       _isLoading = false;

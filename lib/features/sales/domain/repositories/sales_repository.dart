@@ -10,6 +10,9 @@ abstract class SalesRepository {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
+    String? salesTypeId,
   });
 
   Future<SaleEntity> getSaleById(String id);

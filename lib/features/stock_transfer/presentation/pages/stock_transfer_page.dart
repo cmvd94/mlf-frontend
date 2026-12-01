@@ -3,6 +3,7 @@ import 'package:mlf_frontend/core/constants/app_colors.dart';
 import 'package:mlf_frontend/core/di/service_locator.dart';
 import 'package:mlf_frontend/core/utils/app_notification.dart';
 import 'package:mlf_frontend/features/admin/presentation/controllers/godown_controller.dart';
+import 'package:mlf_frontend/features/inventory/presentation/controllers/inventory_controller.dart';
 import '../../domain/entities/stock_transfer_entity.dart';
 import '../controllers/stock_transfer_controller.dart';
 import '../widgets/stock_transfer_entry_dialog.dart';
@@ -19,6 +20,7 @@ class StockTransferPage extends StatefulWidget {
 class _StockTransferPageState extends State<StockTransferPage> {
   late final StockTransferController _controller;
   late final GodownController _godownController;
+  late final InventoryController _inventoryController;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _horizontalScrollController = ScrollController();
   final ScrollController _verticalScrollController = ScrollController();
@@ -28,12 +30,14 @@ class _StockTransferPageState extends State<StockTransferPage> {
     super.initState();
     _controller = sl<StockTransferController>();
     _godownController = sl<GodownController>();
+    _inventoryController = sl<InventoryController>();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _godownController.setTypeFilter(null);
       _godownController.setSearch(null);
-      _controller.fetchStockTransfers();
+      _controller.clearFilters();
       _godownController.fetchGodowns();
+      _inventoryController.fetchMasters();
     });
   }
 
@@ -55,7 +59,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
     if (result == true && mounted) {
       AppNotification.showSuccess(
         context,
-        _controller.successMessage ?? 'Stock transfer voucher created successfully!',
+        _controller.successMessage ?? 'Stock transfer created successfully!',
       );
     }
   }
@@ -70,7 +74,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
     if (result == true && mounted) {
       AppNotification.showSuccess(
         context,
-        _controller.successMessage ?? 'Stock transfer voucher updated successfully!',
+        _controller.successMessage ?? 'Stock transfer updated successfully!',
       );
     }
   }
@@ -105,7 +109,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
           ],
         ),
         content: Text(
-          'Are you sure you want to delete Voucher "${st.transferNumber}"?\n\n'
+          'Are you sure you want to delete Stock Transfer "${st.transferNumber}"?\n\n'
           'This will revert the transfer: produced destination batches will be removed '
           'and consumed items will be restored back to source godowns.',
         ),
@@ -149,7 +153,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
     final isMobile = MediaQuery.of(context).size.width < 700;
 
     return AnimatedBuilder(
-      animation: Listenable.merge([_controller, _godownController]),
+      animation: Listenable.merge([_controller, _godownController, _inventoryController]),
       builder: (context, _) {
         return Scaffold(
           backgroundColor: Colors.grey.shade50,
@@ -161,6 +165,8 @@ class _StockTransferPageState extends State<StockTransferPage> {
                 _buildHeader(isMobile),
                 const SizedBox(height: 12),
                 _buildFilterBar(isMobile),
+                const SizedBox(height: 8),
+                _buildAdvancedFilterBar(isMobile),
                 const SizedBox(height: 12),
                 if (_controller.errorMessage != null)
                   Container(
@@ -290,7 +296,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
             TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search by Voucher, DC, Lot...',
+                hintText: 'Search by Stock Transfer #, DC, Lot...',
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
@@ -357,7 +363,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search by Voucher #, DC #, Lot # or Narration...',
+                hintText: 'Search by Stock Transfer #, DC #, Lot # or Narration...',
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
@@ -407,6 +413,127 @@ class _StockTransferPageState extends State<StockTransferPage> {
     );
   }
 
+  Widget _buildAdvancedFilterBar(bool isMobile) {
+    final items = _inventoryController.items.where((item) => item.isActive).toList();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SizedBox(
+            width: isMobile ? 280 : 210,
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('sourceItem_${_controller.sourceItemId ?? ''}'),
+              initialValue: _controller.sourceItemId ?? '',
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Source item', border: OutlineInputBorder()),
+              items: [
+                const DropdownMenuItem(value: '', child: Text('All source items')),
+                ...items.map((item) => DropdownMenuItem(value: item.id, child: Text(item.name, overflow: TextOverflow.ellipsis))),
+              ],
+              onChanged: (value) => _controller.applyListFilters(
+                sourceItemId: value == null || value.isEmpty ? null : value,
+                destinationItemId: _controller.destinationItemId,
+                isGst: _controller.isGst,
+                fromDate: _controller.fromDate,
+                toDate: _controller.toDate,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: isMobile ? 280 : 210,
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('destinationItem_${_controller.destinationItemId ?? ''}'),
+              initialValue: _controller.destinationItemId ?? '',
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Destination item', border: OutlineInputBorder()),
+              items: [
+                const DropdownMenuItem(value: '', child: Text('All destination items')),
+                ...items.map((item) => DropdownMenuItem(value: item.id, child: Text(item.name, overflow: TextOverflow.ellipsis))),
+              ],
+              onChanged: (value) => _controller.applyListFilters(
+                sourceItemId: _controller.sourceItemId,
+                destinationItemId: value == null || value.isEmpty ? null : value,
+                isGst: _controller.isGst,
+                fromDate: _controller.fromDate,
+                toDate: _controller.toDate,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: isMobile ? 280 : 160,
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('transferTax_${_controller.isGst}'),
+              initialValue: _controller.isGst == null ? 'all' : _controller.isGst! ? 'gst' : 'non_gst',
+              decoration: const InputDecoration(labelText: 'Tax type', border: OutlineInputBorder()),
+              items: const [
+                DropdownMenuItem(value: 'all', child: Text('All')),
+                DropdownMenuItem(value: 'gst', child: Text('GST')),
+                DropdownMenuItem(value: 'non_gst', child: Text('Non-GST')),
+              ],
+              onChanged: (value) => _controller.applyListFilters(
+                sourceItemId: _controller.sourceItemId,
+                destinationItemId: _controller.destinationItemId,
+                isGst: value == 'all' ? null : value == 'gst',
+                fromDate: _controller.fromDate,
+                toDate: _controller.toDate,
+              ),
+            ),
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.date_range),
+            label: Text(_dateRangeLabel(context)),
+            onPressed: _selectDateRange,
+          ),
+          TextButton.icon(
+            onPressed: () {
+              _searchController.clear();
+              _controller.clearFilters();
+            },
+            icon: const Icon(Icons.clear),
+            label: const Text('Clear filters'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _dateRangeLabel(BuildContext context) {
+    final fromDate = _controller.fromDate;
+    final toDate = _controller.toDate;
+    if (fromDate == null || toDate == null) return 'Current month';
+    final localizations = MaterialLocalizations.of(context);
+    return '${localizations.formatCompactDate(fromDate)} – ${localizations.formatCompactDate(toDate)}';
+  }
+
+  Future<void> _selectDateRange() async {
+    final fromDate = _controller.fromDate;
+    final toDate = _controller.toDate;
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      initialDateRange: fromDate != null && toDate != null
+          ? DateTimeRange(start: fromDate, end: toDate)
+          : null,
+    );
+    if (!mounted || range == null) return;
+    _controller.applyListFilters(
+      sourceItemId: _controller.sourceItemId,
+      destinationItemId: _controller.destinationItemId,
+      isGst: _controller.isGst,
+      fromDate: range.start,
+      toDate: range.end,
+    );
+  }
+
   Widget _buildEmptyState() {
     return Center(
       child: Column(
@@ -415,7 +542,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
           Icon(Icons.sync_alt, size: 64, color: Colors.grey.shade400),
           const SizedBox(height: 12),
           const Text(
-            'No Stock Transfer vouchers found',
+            'No Stock Transfers found',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 6),
@@ -471,7 +598,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
                   child: DataTable(
             headingRowColor: MaterialStateProperty.all(Colors.grey.shade100),
             columns: const [
-              DataColumn(label: Text('Voucher #', style: TextStyle(fontWeight: FontWeight.bold))),
+              DataColumn(label: Text('Stock Transfer #', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('Source (Consumption)', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red))),
               DataColumn(label: Text('Destination (Production)', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green))),
@@ -576,17 +703,17 @@ class _StockTransferPageState extends State<StockTransferPage> {
                           onPressed: () => _openChallanDialog(st),
                         ),
                         IconButton(
-                          tooltip: 'View Voucher Details',
+                          tooltip: 'View Stock Transfer Details',
                           icon: const Icon(Icons.visibility, color: AppColors.primaryLight, size: 20),
                           onPressed: () => _openDetailDialog(st),
                         ),
                         IconButton(
-                          tooltip: 'Edit Voucher',
+                          tooltip: 'Edit Stock Transfer',
                           icon: const Icon(Icons.edit, color: AppColors.primaryLight, size: 20),
                           onPressed: () => _openEditDialog(st),
                         ),
                         IconButton(
-                          tooltip: 'Delete Voucher',
+                          tooltip: 'Delete Stock Transfer',
                           icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 20),
                           onPressed: () => _confirmDelete(st),
                         ),
@@ -614,7 +741,7 @@ class _StockTransferPageState extends State<StockTransferPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'Page ${p.currentPage} of ${p.totalPages} (Total ${p.totalCount} vouchers)',
+            'Page ${p.currentPage} of ${p.totalPages} (Total ${p.totalCount} stock transfers)',
             style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
           ),
           Row(

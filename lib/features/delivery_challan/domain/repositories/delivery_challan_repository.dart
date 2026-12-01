@@ -160,6 +160,7 @@ abstract class DeliveryChallanRepository {
     String? godownId,
     String? search,
     bool? isGst,
+    String? itemId,
   });
 
   Future<DeliveryChallanEntity> getDeliveryChallanById(String id);

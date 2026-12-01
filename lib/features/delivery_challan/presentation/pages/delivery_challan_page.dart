@@ -4,6 +4,7 @@ import 'package:mlf_frontend/core/di/service_locator.dart';
 import 'package:mlf_frontend/core/utils/app_notification.dart';
 import 'package:mlf_frontend/features/admin/domain/entities/godown_entity.dart';
 import 'package:mlf_frontend/features/admin/presentation/controllers/godown_controller.dart';
+import 'package:mlf_frontend/features/inventory/presentation/controllers/inventory_controller.dart';
 import '../../domain/entities/delivery_challan_entity.dart';
 import '../controllers/delivery_challan_controller.dart';
 import '../widgets/delivery_challan_dialog.dart';
@@ -22,6 +23,7 @@ typedef ProcessProgramPage = DeliveryChallanPage;
 class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
   late final DeliveryChallanController _controller;
   late final GodownController _godownController;
+  late final InventoryController _inventoryController;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _horizontalScrollController = ScrollController();
   final ScrollController _verticalScrollController = ScrollController();
@@ -31,12 +33,14 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
     super.initState();
     _controller = sl<DeliveryChallanController>();
     _godownController = sl<GodownController>();
+    _inventoryController = sl<InventoryController>();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _godownController.setTypeFilter(null);
       _godownController.setSearch(null);
       _controller.fetchDeliveryChallans();
       _godownController.fetchGodowns();
+      _inventoryController.fetchMasters();
     });
   }
 
@@ -177,7 +181,7 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
     final isMobile = MediaQuery.of(context).size.width < 700;
 
     return AnimatedBuilder(
-      animation: Listenable.merge([_controller, _godownController]),
+      animation: Listenable.merge([_controller, _godownController, _inventoryController]),
       builder: (context, _) {
         return Scaffold(
           backgroundColor: Colors.grey.shade50,
@@ -473,6 +477,21 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
           ),
 
           // Godown Filter
+          SizedBox(
+            width: isMobile ? double.infinity : 210,
+            child: DropdownButtonFormField<String?>(
+              key: ValueKey(_controller.selectedItemId),
+              initialValue: _controller.selectedItemId,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Filter Item', isDense: true),
+              items: [
+                const DropdownMenuItem<String?>(value: null, child: Text('All Items')),
+                ..._inventoryController.items.map((x) => DropdownMenuItem<String?>(value: x.id, child: Text(x.name, overflow: TextOverflow.ellipsis))),
+              ],
+              onChanged: _controller.setItemFilter,
+            ),
+          ),
+          // Godown Filter
           Builder(
             builder: (context) {
               final Map<String, GodownEntity> uniqueGodownsMap = {};
@@ -516,10 +535,7 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
             icon: const Icon(Icons.refresh),
             onPressed: () {
               _searchController.clear();
-              _controller.setSearchQuery(null);
-              _controller.setGstFilter(null);
-              _controller.setGodownFilter(null);
-              _controller.fetchDeliveryChallans(page: 1, reset: true);
+              _controller.clearFilters();
             },
           ),
         ],

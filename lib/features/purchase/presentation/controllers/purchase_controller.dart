@@ -21,6 +21,21 @@ class PurchaseController extends ChangeNotifier {
   String _searchQuery = '';
   String get searchQuery => _searchQuery;
 
+  String? _purchaseTypeId;
+  String? get purchaseTypeId => _purchaseTypeId;
+
+  String? _itemId;
+  String? get itemId => _itemId;
+
+  bool? _isGstBill;
+  bool? get isGstBill => _isGstBill;
+
+  DateTime? _startDate;
+  DateTime? get startDate => _startDate;
+
+  DateTime? _endDate;
+  DateTime? get endDate => _endDate;
+
   List<PurchaseEntity> _purchases = [];
   List<PurchaseEntity> get purchases => _purchases;
 
@@ -39,8 +54,27 @@ class PurchaseController extends ChangeNotifier {
     fetchPurchases();
   }
 
+  void applyFilters({
+    String? purchaseTypeId,
+    String? itemId,
+    bool? isGstBill,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) {
+    _purchaseTypeId = purchaseTypeId;
+    _itemId = itemId;
+    _isGstBill = isGstBill;
+    _startDate = startDate;
+    _endDate = endDate;
+    _currentPage = 1;
+    fetchPurchases();
+  }
+
+  void clearFilters() => applyFilters();
+
   void setPage(int page) {
-    if (page < 1 || (page > _pagination.totalPages && _pagination.totalPages > 0)) {
+    if (page < 1 ||
+        (page > _pagination.totalPages && _pagination.totalPages > 0)) {
       return;
     }
     _currentPage = page;
@@ -76,6 +110,11 @@ class PurchaseController extends ChangeNotifier {
         page: _currentPage,
         limit: _limit,
         search: _searchQuery,
+        purchaseTypeId: _purchaseTypeId,
+        itemId: _itemId,
+        isGstBill: _isGstBill,
+        startDate: _startDate,
+        endDate: _endDate,
       );
       _purchases = result.purchases;
       _pagination = result.pagination;

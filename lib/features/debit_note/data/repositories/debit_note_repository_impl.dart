@@ -26,6 +26,9 @@ class DebitNoteRepositoryImpl implements DebitNoteRepository {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
+    String? salesTypeId,
   }) async {
     final token = await _getToken();
     return await remoteDataSource.getDebitNotes(
@@ -36,6 +39,9 @@ class DebitNoteRepositoryImpl implements DebitNoteRepository {
       godownId: godownId,
       fromDate: fromDate,
       toDate: toDate,
+      itemId: itemId,
+      isGstBill: isGstBill,
+      salesTypeId: salesTypeId,
       token: token,
     );
   }

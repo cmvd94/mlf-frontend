@@ -27,6 +27,8 @@ class ProformaInvoiceRepositoryImpl implements ProformaInvoiceRepository {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
   }) async {
     final token = await _getToken();
     return await remoteDataSource.getProformaInvoices(
@@ -38,6 +40,8 @@ class ProformaInvoiceRepositoryImpl implements ProformaInvoiceRepository {
       godownId: godownId,
       fromDate: fromDate,
       toDate: toDate,
+      itemId: itemId,
+      isGstBill: isGstBill,
       token: token,
     );
   }

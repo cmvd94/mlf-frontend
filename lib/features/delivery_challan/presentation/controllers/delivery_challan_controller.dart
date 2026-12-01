@@ -38,6 +38,9 @@ class DeliveryChallanController extends ChangeNotifier {
   String? _searchQuery;
   String? get searchQuery => _searchQuery;
 
+  String? _selectedItemId;
+  String? get selectedItemId => _selectedItemId;
+
   String? _selectedGodownId;
   String? get selectedGodownId => _selectedGodownId;
 
@@ -69,6 +72,8 @@ class DeliveryChallanController extends ChangeNotifier {
     fetchDeliveryChallans(page: 1, reset: true);
   }
 
+  void setItemFilter(String? value) { _selectedItemId = value; fetchDeliveryChallans(page: 1, reset: true); }
+
   void setGodownFilter(String? godownId) {
     _selectedGodownId = godownId;
     fetchDeliveryChallans(page: 1, reset: true);
@@ -82,6 +87,16 @@ class DeliveryChallanController extends ChangeNotifier {
   void setDateRange(DateTime? from, DateTime? to) {
     _fromDate = from;
     _toDate = to;
+    fetchDeliveryChallans(page: 1, reset: true);
+  }
+
+  void clearFilters() {
+    _searchQuery = null;
+    _selectedGodownId = null;
+    _selectedItemId = null;
+    _isGstFilter = null;
+    _fromDate = null;
+    _toDate = null;
     fetchDeliveryChallans(page: 1, reset: true);
   }
 
@@ -110,6 +125,7 @@ class DeliveryChallanController extends ChangeNotifier {
         fromDate: fromStr,
         toDate: toStr,
         isGst: _isGstFilter,
+        itemId: _selectedItemId,
       );
 
       _challans = result.challans;

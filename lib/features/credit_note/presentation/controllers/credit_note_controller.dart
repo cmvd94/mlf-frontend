@@ -39,12 +39,19 @@ class CreditNoteController extends ChangeNotifier {
   String? _searchQuery;
   String? get searchQuery => _searchQuery;
 
+  String? _selectedPurchaseTypeId;
+  String? get selectedPurchaseTypeId => _selectedPurchaseTypeId;
+
   String? _selectedPartyId;
   String? get selectedPartyId => _selectedPartyId;
 
   String? _selectedGodownId;
   String? get selectedGodownId => _selectedGodownId;
 
+  String? _selectedItemId;
+  String? get selectedItemId => _selectedItemId;
+  bool? _isGstFilter;
+  bool? get isGstFilter => _isGstFilter;
   DateTime? _fromDate;
   DateTime? get fromDate => _fromDate;
 
@@ -72,6 +79,10 @@ class CreditNoteController extends ChangeNotifier {
     fetchCreditNotes(page: 1, reset: true);
   }
 
+  void setItemFilter(String? value) { _selectedItemId = value; fetchCreditNotes(page: 1, reset: true); }
+  void setGstFilter(bool? value) { _isGstFilter = value; fetchCreditNotes(page: 1, reset: true); }
+  void setTypeFilter(String? value) { _selectedPurchaseTypeId = value; fetchCreditNotes(page: 1, reset: true); }
+
   void setDateRange(DateTime? from, DateTime? to) {
     _fromDate = from;
     _toDate = to;
@@ -81,6 +92,9 @@ class CreditNoteController extends ChangeNotifier {
   void clearFilters() {
     _searchQuery = null;
     _selectedPartyId = null;
+    _selectedItemId = null;
+    _isGstFilter = null;
+    _selectedPurchaseTypeId = null;
     _selectedGodownId = null;
     _fromDate = null;
     _toDate = null;
@@ -104,6 +118,9 @@ class CreditNoteController extends ChangeNotifier {
         godownId: _selectedGodownId,
         fromDate: fromStr,
         toDate: toStr,
+        itemId: _selectedItemId,
+        isGstBill: _isGstFilter,
+        purchaseTypeId: _selectedPurchaseTypeId,
       );
 
       _creditNotes = result.creditNotes;

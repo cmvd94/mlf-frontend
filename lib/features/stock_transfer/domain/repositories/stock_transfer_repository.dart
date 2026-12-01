@@ -9,6 +9,9 @@ abstract class StockTransferRepository {
     String? godownId,
     DateTime? fromDate,
     DateTime? toDate,
+    String? sourceItemId,
+    String? destinationItemId,
+    bool? isGst,
   });
 
   Future<StockTransferEntity> getStockTransferById(String id);

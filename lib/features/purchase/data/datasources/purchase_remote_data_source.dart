@@ -11,14 +11,19 @@ abstract class PurchaseRemoteDataSource {
     String? itemId,
     String? purchaseTypeId,
     String? godownId,
+    bool? isGstBill,
+    DateTime? startDate,
+    DateTime? endDate,
     String? token,
   });
 
   Future<PurchaseModel> getPurchaseById(String id, {String? token});
 
-  Future<PurchaseModel> createPurchase(Map<String, dynamic> body, {String? token});
+  Future<PurchaseModel> createPurchase(Map<String, dynamic> body,
+      {String? token});
 
-  Future<PurchaseModel> updatePurchase(String id, Map<String, dynamic> body, {String? token});
+  Future<PurchaseModel> updatePurchase(String id, Map<String, dynamic> body,
+      {String? token});
 
   Future<void> deletePurchase(String id, {String? token});
 }
@@ -37,6 +42,9 @@ class PurchaseRemoteDataSourceImpl implements PurchaseRemoteDataSource {
     String? itemId,
     String? purchaseTypeId,
     String? godownId,
+    bool? isGstBill,
+    DateTime? startDate,
+    DateTime? endDate,
     String? token,
   }) async {
     final queryParams = <String, dynamic>{
@@ -45,8 +53,12 @@ class PurchaseRemoteDataSourceImpl implements PurchaseRemoteDataSource {
       if (search != null && search.isNotEmpty) 'search': search,
       if (partyId != null && partyId.isNotEmpty) 'partyId': partyId,
       if (itemId != null && itemId.isNotEmpty) 'itemId': itemId,
-      if (purchaseTypeId != null && purchaseTypeId.isNotEmpty) 'purchaseTypeId': purchaseTypeId,
+      if (purchaseTypeId != null && purchaseTypeId.isNotEmpty)
+        'purchaseTypeId': purchaseTypeId,
       if (godownId != null && godownId.isNotEmpty) 'godownId': godownId,
+      if (isGstBill != null) 'isGstBill': isGstBill,
+      if (startDate != null) 'startDate': startDate.toIso8601String().split('T').first,
+      if (endDate != null) 'endDate': endDate.toIso8601String().split('T').first,
     };
 
     final response = await apiClient.get(
@@ -69,7 +81,8 @@ class PurchaseRemoteDataSourceImpl implements PurchaseRemoteDataSource {
   }
 
   @override
-  Future<PurchaseModel> createPurchase(Map<String, dynamic> body, {String? token}) async {
+  Future<PurchaseModel> createPurchase(Map<String, dynamic> body,
+      {String? token}) async {
     final response = await apiClient.post(
       ApiEndpoints.createPurchase,
       body: body,
@@ -79,7 +92,8 @@ class PurchaseRemoteDataSourceImpl implements PurchaseRemoteDataSource {
   }
 
   @override
-  Future<PurchaseModel> updatePurchase(String id, Map<String, dynamic> body, {String? token}) async {
+  Future<PurchaseModel> updatePurchase(String id, Map<String, dynamic> body,
+      {String? token}) async {
     final response = await apiClient.patch(
       ApiEndpoints.updatePurchase(id),
       body: body,

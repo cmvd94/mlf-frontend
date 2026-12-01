@@ -43,6 +43,15 @@ class StockTransferController extends ChangeNotifier {
   String? _selectedGodownId;
   String? get selectedGodownId => _selectedGodownId;
 
+  String? _sourceItemId;
+  String? get sourceItemId => _sourceItemId;
+
+  String? _destinationItemId;
+  String? get destinationItemId => _destinationItemId;
+
+  bool? _isGst;
+  bool? get isGst => _isGst;
+
   DateTime? _fromDate;
   DateTime? get fromDate => _fromDate;
 
@@ -71,6 +80,32 @@ class StockTransferController extends ChangeNotifier {
     fetchStockTransfers(page: 1, reset: true);
   }
 
+  void applyListFilters({
+    String? sourceItemId,
+    String? destinationItemId,
+    bool? isGst,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) {
+    _sourceItemId = sourceItemId;
+    _destinationItemId = destinationItemId;
+    _isGst = isGst;
+    _fromDate = fromDate;
+    _toDate = toDate;
+    fetchStockTransfers(page: 1, reset: true);
+  }
+
+  void clearFilters() {
+    _searchQuery = null;
+    _selectedGodownId = null;
+    _sourceItemId = null;
+    _destinationItemId = null;
+    _isGst = null;
+    _fromDate = null;
+    _toDate = null;
+    fetchStockTransfers(page: 1, reset: true);
+  }
+
   Future<void> fetchStockTransfers({int page = 1, bool reset = false}) async {
     _isLoading = true;
     _errorMessage = null;
@@ -84,6 +119,9 @@ class StockTransferController extends ChangeNotifier {
         godownId: _selectedGodownId,
         fromDate: _fromDate,
         toDate: _toDate,
+        sourceItemId: _sourceItemId,
+        destinationItemId: _destinationItemId,
+        isGst: _isGst,
       );
 
       _transfers = result.transfers;
@@ -225,7 +263,7 @@ class StockTransferController extends ChangeNotifier {
 
     try {
       await repository.deleteStockTransfer(id);
-      _successMessage = 'Stock transfer voucher deleted and stock restored successfully!';
+      _successMessage = 'Stock transfer deleted and stock restored successfully!';
       AppLogger().i('Stock transfer deleted: $id', tag: 'StockTransferCtrl');
       await fetchStockTransfers(page: 1, reset: true);
       return true;

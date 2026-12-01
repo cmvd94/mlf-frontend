@@ -25,6 +25,9 @@ class CreditNoteRepositoryImpl implements CreditNoteRepository {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
+    String? purchaseTypeId,
   }) async {
     final token = await _getToken();
     return await remoteDataSource.getCreditNotes(
@@ -35,6 +38,9 @@ class CreditNoteRepositoryImpl implements CreditNoteRepository {
       godownId: godownId,
       fromDate: fromDate,
       toDate: toDate,
+      itemId: itemId,
+      isGstBill: isGstBill,
+      purchaseTypeId: purchaseTypeId,
       token: token,
     );
   }

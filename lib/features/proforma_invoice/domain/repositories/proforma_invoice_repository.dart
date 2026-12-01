@@ -11,6 +11,8 @@ abstract class ProformaInvoiceRepository {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
   });
 
   Future<ProformaInvoiceEntity> getProformaInvoiceById(String id);

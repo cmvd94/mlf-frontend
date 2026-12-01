@@ -12,7 +12,10 @@ abstract class DebitNoteRemoteDataSource {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
     String? token,
+    String? salesTypeId,
   });
 
   Future<DebitNoteModel> getDebitNoteById(String id, {String? token});
@@ -45,7 +48,10 @@ class DebitNoteRemoteDataSourceImpl implements DebitNoteRemoteDataSource {
     String? godownId,
     String? fromDate,
     String? toDate,
+    String? itemId,
+    bool? isGstBill,
     String? token,
+    String? salesTypeId,
   }) async {
     final queryParams = <String, dynamic>{
       'page': page,
@@ -55,6 +61,9 @@ class DebitNoteRemoteDataSourceImpl implements DebitNoteRemoteDataSource {
       if (godownId != null && godownId.isNotEmpty) 'godownId': godownId,
       if (fromDate != null && fromDate.isNotEmpty) 'fromDate': fromDate,
       if (toDate != null && toDate.isNotEmpty) 'toDate': toDate,
+      if (itemId != null && itemId.isNotEmpty) 'itemId': itemId,
+      if (isGstBill != null) 'isGstBill': isGstBill.toString(),
+      if (salesTypeId != null && salesTypeId.isNotEmpty) 'salesTypeId': salesTypeId,
     };
 
     final response = await apiClient.get(

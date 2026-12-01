@@ -232,6 +232,8 @@ class _PurchaseManagementPageState extends State<PurchaseManagementPage> {
                 ),
               ],
               const SizedBox(height: 16),
+              _buildFilterBar(ctrl, isMobile),
+              const SizedBox(height: 16),
 
               // Error Banner
               if (ctrl.errorMessage != null)
@@ -290,6 +292,131 @@ class _PurchaseManagementPageState extends State<PurchaseManagementPage> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildFilterBar(PurchaseController ctrl, bool isMobile) {
+    return AnimatedBuilder(
+      animation: widget.inventoryController,
+      builder: (context, _) {
+        final purchaseTypes = widget.inventoryController.purchaseTypes
+            .where((type) => type.isActive)
+            .toList();
+        final items = widget.inventoryController.items
+            .where((item) => item.isActive)
+            .toList();
+
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: isMobile ? 280 : 190,
+                child: DropdownButtonFormField<String>(
+                  key: ValueKey('purchaseType_${ctrl.purchaseTypeId ?? ''}'),
+                  initialValue: ctrl.purchaseTypeId ?? '',
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Purchase type', border: OutlineInputBorder()),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('All types')),
+                    ...purchaseTypes.map((type) => DropdownMenuItem(value: type.id, child: Text(type.name, overflow: TextOverflow.ellipsis))),
+                  ],
+                  onChanged: (value) => ctrl.applyFilters(
+                    purchaseTypeId: value == null || value.isEmpty ? null : value,
+                    itemId: ctrl.itemId,
+                    isGstBill: ctrl.isGstBill,
+                    startDate: ctrl.startDate,
+                    endDate: ctrl.endDate,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: isMobile ? 280 : 210,
+                child: DropdownButtonFormField<String>(
+                  key: ValueKey('purchaseItem_${ctrl.itemId ?? ''}'),
+                  initialValue: ctrl.itemId ?? '',
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Item', border: OutlineInputBorder()),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('All items')),
+                    ...items.map((item) => DropdownMenuItem(value: item.id, child: Text(item.name, overflow: TextOverflow.ellipsis))),
+                  ],
+                  onChanged: (value) => ctrl.applyFilters(
+                    purchaseTypeId: ctrl.purchaseTypeId,
+                    itemId: value == null || value.isEmpty ? null : value,
+                    isGstBill: ctrl.isGstBill,
+                    startDate: ctrl.startDate,
+                    endDate: ctrl.endDate,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: isMobile ? 280 : 160,
+                child: DropdownButtonFormField<String>(
+                  key: ValueKey('purchaseTax_${ctrl.isGstBill}'),
+                  initialValue: ctrl.isGstBill == null ? 'all' : ctrl.isGstBill! ? 'gst' : 'non_gst',
+                  decoration: const InputDecoration(labelText: 'Tax type', border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(value: 'all', child: Text('All')),
+                    DropdownMenuItem(value: 'gst', child: Text('GST')),
+                    DropdownMenuItem(value: 'non_gst', child: Text('Non-GST')),
+                  ],
+                  onChanged: (value) => ctrl.applyFilters(
+                    purchaseTypeId: ctrl.purchaseTypeId,
+                    itemId: ctrl.itemId,
+                    isGstBill: value == 'all' ? null : value == 'gst',
+                    startDate: ctrl.startDate,
+                    endDate: ctrl.endDate,
+                  ),
+                ),
+              ),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.date_range),
+                label: Text(_dateRangeLabel(context, ctrl.startDate, ctrl.endDate)),
+                onPressed: () => _selectDateRange(ctrl),
+              ),
+              TextButton.icon(
+                onPressed: ctrl.clearFilters,
+                icon: const Icon(Icons.clear),
+                label: const Text('Clear filters'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _dateRangeLabel(BuildContext context, DateTime? start, DateTime? end) {
+    if (start == null || end == null) return 'Current month';
+    final localizations = MaterialLocalizations.of(context);
+    return '${localizations.formatCompactDate(start)} – ${localizations.formatCompactDate(end)}';
+  }
+
+  Future<void> _selectDateRange(PurchaseController ctrl) async {
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      initialDateRange: ctrl.startDate != null && ctrl.endDate != null
+          ? DateTimeRange(start: ctrl.startDate!, end: ctrl.endDate!)
+          : null,
+    );
+    if (!mounted || range == null) return;
+    ctrl.applyFilters(
+      purchaseTypeId: ctrl.purchaseTypeId,
+      itemId: ctrl.itemId,
+      isGstBill: ctrl.isGstBill,
+      startDate: range.start,
+      endDate: range.end,
     );
   }
 

@@ -55,6 +55,10 @@ class ProformaInvoiceController extends ChangeNotifier {
   String? _selectedGodownId;
   String? get selectedGodownId => _selectedGodownId;
 
+  String? _selectedItemId;
+  String? get selectedItemId => _selectedItemId;
+  bool? _isGstFilter;
+  bool? get isGstFilter => _isGstFilter;
   DateTime? _fromDate;
   DateTime? get fromDate => _fromDate;
 
@@ -87,6 +91,10 @@ class ProformaInvoiceController extends ChangeNotifier {
     fetchProformaInvoices(page: 1, reset: true);
   }
 
+  void setItemFilter(String? value) { _selectedItemId = value; fetchProformaInvoices(page: 1, reset: true); }
+  void setGstFilter(bool? value) { _isGstFilter = value; fetchProformaInvoices(page: 1, reset: true); }
+  void setTypeFilter(String? value) { _selectedSalesTypeId = value; fetchProformaInvoices(page: 1, reset: true); }
+
   void setDateRange(DateTime? from, DateTime? to) {
     _fromDate = from;
     _toDate = to;
@@ -96,6 +104,9 @@ class ProformaInvoiceController extends ChangeNotifier {
   void clearFilters() {
     _searchQuery = null;
     _selectedPartyId = null;
+    _selectedItemId = null;
+    _isGstFilter = null;
+    _selectedSalesTypeId = null;
     _selectedSalesTypeId = null;
     _selectedGodownId = null;
     _fromDate = null;
@@ -121,6 +132,8 @@ class ProformaInvoiceController extends ChangeNotifier {
         godownId: _selectedGodownId,
         fromDate: fromStr,
         toDate: toStr,
+        itemId: _selectedItemId,
+        isGstBill: _isGstFilter,
       );
 
       _proformaInvoices = result.proformaInvoices;

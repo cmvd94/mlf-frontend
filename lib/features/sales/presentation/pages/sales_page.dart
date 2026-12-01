@@ -360,6 +360,63 @@ class _SalesPageState extends State<SalesPage> {
               ),
             ),
 
+            SizedBox(
+              width: 190,
+              child: DropdownButtonFormField<String?>(
+                key: ValueKey(_salesController.selectedSalesTypeId),
+                initialValue: _salesController.selectedSalesTypeId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Sales Type', isDense: true),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('All Types')),
+                  ..._inventoryController.salesTypes.map((x) => DropdownMenuItem<String?>(value: x.id, child: Text(x.name, overflow: TextOverflow.ellipsis))),
+                ],
+                onChanged: _salesController.setTypeFilter,
+              ),
+            ),
+            SizedBox(
+              width: 190,
+              child: DropdownButtonFormField<String?>(
+                key: ValueKey(_salesController.selectedItemId),
+                initialValue: _salesController.selectedItemId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Item', isDense: true),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('All Items')),
+                  ..._inventoryController.items.map((x) => DropdownMenuItem<String?>(value: x.id, child: Text(x.name, overflow: TextOverflow.ellipsis))),
+                ],
+                onChanged: _salesController.setItemFilter,
+              ),
+            ),
+            DropdownButtonFormField<bool?>(
+              key: ValueKey(_salesController.isGstFilter),
+              initialValue: _salesController.isGstFilter,
+              decoration: const InputDecoration(labelText: 'Tax', isDense: true),
+              items: const [
+                DropdownMenuItem<bool?>(value: null, child: Text('All')),
+                DropdownMenuItem<bool?>(value: true, child: Text('GST')),
+                DropdownMenuItem<bool?>(value: false, child: Text('Non-GST')),
+              ],
+              onChanged: _salesController.setGstFilter,
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.date_range, size: 16),
+              label: Text(_salesController.fromDate != null && _salesController.toDate != null
+                  ? '${_salesController.fromDate!.day}/${_salesController.fromDate!.month} - ${_salesController.toDate!.day}/${_salesController.toDate!.month}'
+                  : 'Current Month'),
+              onPressed: () async {
+                final picked = await showDateRangePicker(
+                  context: context,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(2100),
+                  initialDateRange: _salesController.fromDate != null && _salesController.toDate != null
+                      ? DateTimeRange(start: _salesController.fromDate!, end: _salesController.toDate!)
+                      : null,
+                );
+                if (picked != null) _salesController.setDateRange(picked.start, picked.end);
+              },
+            ),
+
             // Clear Filters Button
             OutlinedButton.icon(
               onPressed: () {

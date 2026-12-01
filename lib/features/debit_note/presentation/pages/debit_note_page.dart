@@ -267,6 +267,46 @@ class _DebitNotePageState extends State<DebitNotePage> {
 
                         // Godown Filter
                         SizedBox(
+                          width: isMobile ? double.infinity : 190,
+                          child: DropdownButtonFormField<String?>(
+                            key: ValueKey(_debitNoteController.selectedSalesTypeId),
+                            initialValue: _debitNoteController.selectedSalesTypeId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Debit Note Type', isDense: true),
+                            items: [
+                              const DropdownMenuItem<String?>(value: null, child: Text('All Types')),
+                              ..._inventoryController.salesTypes.map((x) => DropdownMenuItem<String?>(value: x.id, child: Text(x.name, overflow: TextOverflow.ellipsis))),
+                            ],
+                            onChanged: _debitNoteController.setTypeFilter,
+                          ),
+                        ),
+                        SizedBox(
+                          width: isMobile ? double.infinity : 190,
+                          child: DropdownButtonFormField<String?>(
+                            key: ValueKey(_debitNoteController.selectedItemId),
+                            initialValue: _debitNoteController.selectedItemId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Item', isDense: true),
+                            items: [
+                              const DropdownMenuItem<String?>(value: null, child: Text('All Items')),
+                              ..._inventoryController.items.map((x) => DropdownMenuItem<String?>(value: x.id, child: Text(x.name, overflow: TextOverflow.ellipsis))),
+                            ],
+                            onChanged: _debitNoteController.setItemFilter,
+                          ),
+                        ),
+                        DropdownButtonFormField<bool?>(
+                          key: ValueKey(_debitNoteController.isGstFilter),
+                          initialValue: _debitNoteController.isGstFilter,
+                          decoration: const InputDecoration(labelText: 'Tax', isDense: true),
+                          items: const [
+                            DropdownMenuItem<bool?>(value: null, child: Text('All')),
+                            DropdownMenuItem<bool?>(value: true, child: Text('GST')),
+                            DropdownMenuItem<bool?>(value: false, child: Text('Non-GST')),
+                          ],
+                          onChanged: _debitNoteController.setGstFilter,
+                        ),
+                        // Godown Filter
+                        SizedBox(
                           width: isMobile ? double.infinity : 200,
                           child: DropdownButtonFormField<String>(
                             isExpanded: true,
@@ -294,7 +334,7 @@ class _DebitNotePageState extends State<DebitNotePage> {
                           label: Text(
                             _debitNoteController.fromDate != null && _debitNoteController.toDate != null
                                 ? '${_debitNoteController.fromDate!.day}/${_debitNoteController.fromDate!.month} - ${_debitNoteController.toDate!.day}/${_debitNoteController.toDate!.month}'
-                                : 'Select Date Range',
+                                : 'Current Month',
                           ),
                           onPressed: _selectDateRange,
                         ),
@@ -303,6 +343,9 @@ class _DebitNotePageState extends State<DebitNotePage> {
                         if (_searchController.text.isNotEmpty ||
                             _debitNoteController.selectedPartyId != null ||
                             _debitNoteController.selectedGodownId != null ||
+                            _debitNoteController.selectedItemId != null ||
+                            _debitNoteController.isGstFilter != null ||
+                            _debitNoteController.selectedSalesTypeId != null ||
                             _debitNoteController.fromDate != null)
                           TextButton.icon(
                             icon: const Icon(Icons.clear_all, size: 18),
