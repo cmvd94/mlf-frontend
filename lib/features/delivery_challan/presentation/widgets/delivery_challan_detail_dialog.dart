@@ -66,7 +66,7 @@ class DeliveryChallanDetailDialog extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Dated: $formattedDate • ${challan.isGst ? "GST Mode" : "Non-GST"} • ${challan.isFromStockTransfer ? "Generated from Transfer" : "Manual / Direct DC"}',
+                                'Dated: $formattedDate • ${challan.isGst ? "GST Mode" : "Non-GST"}${challan.companyGodown?.name.isNotEmpty == true ? " • Godown: ${challan.companyGodown!.name}" : ""}',
                                 style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                               ),
                             ],

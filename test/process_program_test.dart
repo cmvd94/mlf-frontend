@@ -54,6 +54,7 @@ class MockProcessProgramRepository implements ProcessProgramRepository {
   @override
   Future<DeliveryChallanEntity> createDeliveryChallan({
     ProcessProgramType? type,
+    String? companyGodownId,
     String? programNumber,
     String? dcNumber,
     required DateTime date,
@@ -69,6 +70,7 @@ class MockProcessProgramRepository implements ProcessProgramRepository {
     final actualType = type ?? ProcessProgramType.deliveryChallan;
     final newEntity = ProcessProgramEntity(
       id: 'pp_${DateTime.now().millisecondsSinceEpoch}',
+      companyGodownId: companyGodownId ?? '',
       type: actualType,
       programNumber: programNumber ?? dcNumber ?? (actualType == ProcessProgramType.knittingProgram ? 'KP_0001' : 'DC_0001'),
       dcNumber: dcNumber ?? programNumber ?? (actualType == ProcessProgramType.knittingProgram ? 'KP_0001' : 'DC_0001'),
@@ -112,6 +114,7 @@ class MockProcessProgramRepository implements ProcessProgramRepository {
   Future<DeliveryChallanEntity> updateDeliveryChallan({
     required String id,
     ProcessProgramType? type,
+    String? companyGodownId,
     String? programNumber,
     String? dcNumber,
     DateTime? date,
@@ -129,6 +132,7 @@ class MockProcessProgramRepository implements ProcessProgramRepository {
       final old = mockPrograms[idx];
       final updated = ProcessProgramEntity(
         id: old.id,
+        companyGodownId: companyGodownId ?? old.companyGodownId,
         type: type ?? old.type,
         programNumber: programNumber ?? old.programNumber,
         dcNumber: dcNumber ?? old.dcNumber,

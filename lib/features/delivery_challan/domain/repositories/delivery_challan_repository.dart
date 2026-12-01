@@ -166,6 +166,7 @@ abstract class DeliveryChallanRepository {
 
   Future<DeliveryChallanEntity> createDeliveryChallan({
     ProcessProgramType? type,
+    String? companyGodownId,
     String? programNumber,
     String? dcNumber,
     required DateTime date,
@@ -182,6 +183,7 @@ abstract class DeliveryChallanRepository {
   Future<DeliveryChallanEntity> updateDeliveryChallan({
     required String id,
     ProcessProgramType? type,
+    String? companyGodownId,
     String? programNumber,
     String? dcNumber,
     DateTime? date,

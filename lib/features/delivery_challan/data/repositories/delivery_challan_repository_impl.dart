@@ -50,6 +50,7 @@ class DeliveryChallanRepositoryImpl implements DeliveryChallanRepository {
   @override
   Future<DeliveryChallanEntity> createDeliveryChallan({
     ProcessProgramType? type,
+    String? companyGodownId,
     String? programNumber,
     String? dcNumber,
     required DateTime date,
@@ -70,6 +71,7 @@ class DeliveryChallanRepositoryImpl implements DeliveryChallanRepository {
 
     final body = {
       if (type != null) 'type': type.value,
+      if (companyGodownId != null && companyGodownId.trim().isNotEmpty) 'companyGodownId': companyGodownId.trim(),
       if (docNum != null) 'programNumber': docNum,
       if (docNum != null) 'dcNumber': docNum,
       'date': '${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}',
@@ -90,6 +92,7 @@ class DeliveryChallanRepositoryImpl implements DeliveryChallanRepository {
   Future<DeliveryChallanEntity> updateDeliveryChallan({
     required String id,
     ProcessProgramType? type,
+    String? companyGodownId,
     String? programNumber,
     String? dcNumber,
     DateTime? date,
@@ -110,6 +113,7 @@ class DeliveryChallanRepositoryImpl implements DeliveryChallanRepository {
 
     final body = <String, dynamic>{
       if (type != null) 'type': type.value,
+      if (companyGodownId != null && companyGodownId.trim().isNotEmpty) 'companyGodownId': companyGodownId.trim(),
       if (docNum != null) 'programNumber': docNum,
       if (docNum != null) 'dcNumber': docNum,
       if (date != null) 'date': '${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}',

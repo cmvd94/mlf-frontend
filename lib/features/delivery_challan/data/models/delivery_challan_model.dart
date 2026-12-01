@@ -1,3 +1,4 @@
+import '../../../admin/data/models/godown_model.dart';
 import '../../domain/entities/delivery_challan_entity.dart';
 
 class DeliveryChallanPartyInfoModel extends DeliveryChallanPartyInfoEntity {
@@ -215,6 +216,8 @@ class DeliveryChallanItemModel extends DeliveryChallanItemEntity {
 class DeliveryChallanModel extends DeliveryChallanEntity {
   const DeliveryChallanModel({
     required super.id,
+    super.companyGodownId,
+    super.companyGodown,
     super.type,
     super.programNumber,
     required super.dcNumber,
@@ -288,8 +291,20 @@ class DeliveryChallanModel extends DeliveryChallanEntity {
     final docNumber = (json['programNumber'] ?? json['dcNumber'] ?? '').toString();
     final type = ProcessProgramType.fromString(json['type']?.toString());
 
+    String companyGodownId = '';
+    GodownModel? companyGodown;
+    if (json['companyGodownId'] is Map) {
+      final cgMap = json['companyGodownId'] as Map<String, dynamic>;
+      companyGodownId = (cgMap['_id'] ?? cgMap['id'] ?? '').toString();
+      companyGodown = GodownModel.fromJson(cgMap);
+    } else if (json['companyGodownId'] != null) {
+      companyGodownId = json['companyGodownId'].toString();
+    }
+
     return DeliveryChallanModel(
       id: (json['_id'] ?? '').toString(),
+      companyGodownId: companyGodownId,
+      companyGodown: companyGodown,
       type: type,
       programNumber: docNumber,
       dcNumber: docNumber,

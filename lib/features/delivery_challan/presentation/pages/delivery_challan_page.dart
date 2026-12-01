@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mlf_frontend/core/constants/app_colors.dart';
 import 'package:mlf_frontend/core/di/service_locator.dart';
 import 'package:mlf_frontend/core/utils/app_notification.dart';
+import 'package:mlf_frontend/features/admin/domain/entities/godown_entity.dart';
 import 'package:mlf_frontend/features/admin/presentation/controllers/godown_controller.dart';
 import '../../domain/entities/delivery_challan_entity.dart';
 import '../controllers/delivery_challan_controller.dart';
@@ -51,7 +52,9 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const DeliveryChallanEntryDialog(),
+      builder: (_) => DeliveryChallanEntryDialog(
+        initialProgramType: _controller.selectedType ?? ProcessProgramType.knittingProgram,
+      ),
     );
 
     if (result == true && mounted) {
@@ -470,28 +473,41 @@ class _DeliveryChallanPageState extends State<DeliveryChallanPage> {
           ),
 
           // Godown Filter
-          SizedBox(
-            width: 220,
-            child: DropdownButtonFormField<String?>(
-              initialValue: _controller.selectedGodownId,
-              isDense: true,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Godown Filter',
-                border: OutlineInputBorder(),
-                isDense: true,
-              ),
-              items: [
-                const DropdownMenuItem(value: null, child: Text('All Godowns')),
-                ..._godownController.godowns.map(
-                  (g) => DropdownMenuItem(
-                    value: g.id,
-                    child: Text('${g.name} (${g.type})', overflow: TextOverflow.ellipsis),
+          Builder(
+            builder: (context) {
+              final Map<String, GodownEntity> uniqueGodownsMap = {};
+              for (final g in _godownController.godowns) {
+                if (g.id.isNotEmpty) uniqueGodownsMap[g.id] = g;
+              }
+              final godownList = uniqueGodownsMap.values.toList();
+              final isSelectedValid = uniqueGodownsMap.containsKey(_controller.selectedGodownId);
+              final activeValue = isSelectedValid ? _controller.selectedGodownId : null;
+
+              return SizedBox(
+                width: 220,
+                child: DropdownButtonFormField<String?>(
+                  key: ValueKey('main_godown_filter_${activeValue}_${godownList.length}'),
+                  initialValue: activeValue,
+                  isDense: true,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Godown Filter',
+                    border: OutlineInputBorder(),
+                    isDense: true,
                   ),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('All Godowns')),
+                    ...godownList.map(
+                      (g) => DropdownMenuItem(
+                        value: g.id,
+                        child: Text('${g.name} (${g.type})', overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                  ],
+                  onChanged: (val) => _controller.setGodownFilter(val),
                 ),
-              ],
-              onChanged: (val) => _controller.setGodownFilter(val),
-            ),
+              );
+            },
           ),
 
           // Reset button

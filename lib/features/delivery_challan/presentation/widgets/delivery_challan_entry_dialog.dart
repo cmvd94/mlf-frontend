@@ -79,6 +79,9 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
   String? _consignorGodownId;
   String? _consigneeGodownId;
 
+  // Mandatory Company Godown
+  String? _companyGodownId;
+
   // Knitting Details (for Knitting Program)
   String? _knittingGodownId;
   final TextEditingController _knitterNameController = TextEditingController();
@@ -102,8 +105,106 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
     for (final g in _inventoryController.godowns) {
       if (g.isActive) map[g.id] = g;
     }
+
+    // Preserve existing godowns from edit mode even if inactive or not yet in paginated list
+    if (_isEditMode && widget.challanToEdit != null) {
+      final edit = widget.challanToEdit!;
+      if (edit.companyGodownId.isNotEmpty && !map.containsKey(edit.companyGodownId)) {
+        final cgName = edit.companyGodown?.name.isNotEmpty == true
+            ? edit.companyGodown!.name
+            : 'Company Godown (${edit.companyGodownId})';
+        map[edit.companyGodownId] = GodownEntity(
+          id: edit.companyGodownId,
+          godownId: edit.companyGodownId,
+          name: cgName,
+          type: GodownType.companyGodown,
+          country: '',
+          zone: '',
+          state: '',
+          district: '',
+          pincode: '',
+          address: edit.companyGodown?.address ?? '',
+          gstin: edit.companyGodown?.gstin ?? '',
+          phoneNumber: edit.companyGodown?.phoneNumber ?? '',
+          supervisors: const [],
+          assistants: const [],
+          isActive: true,
+          isDeleted: false,
+        );
+      }
+      if (edit.knittingDetails != null && edit.knittingDetails!.godownId.isNotEmpty) {
+        final gid = edit.knittingDetails!.godownId;
+        if (!map.containsKey(gid)) {
+          final knitterName = edit.knittingDetails!.knitterName.isNotEmpty
+              ? edit.knittingDetails!.knitterName
+              : 'Unit ($gid)';
+          map[gid] = GodownEntity(
+            id: gid,
+            godownId: gid,
+            name: knitterName,
+            type: GodownType.jobworkGodown,
+            country: '',
+            zone: '',
+            state: '',
+            district: '',
+            pincode: '',
+            address: edit.knittingDetails!.address,
+            gstin: edit.knittingDetails!.gstin,
+            phoneNumber: edit.knittingDetails!.phone,
+            supervisors: const [],
+            assistants: const [],
+            isActive: true,
+            isDeleted: false,
+          );
+        }
+      }
+      if (edit.consignor.godownId.isNotEmpty && !map.containsKey(edit.consignor.godownId)) {
+        map[edit.consignor.godownId] = GodownEntity(
+          id: edit.consignor.godownId,
+          godownId: edit.consignor.godownId,
+          name: edit.consignor.name.isNotEmpty ? edit.consignor.name : 'Consignor (${edit.consignor.godownId})',
+          type: GodownType.companyGodown,
+          country: '',
+          zone: '',
+          state: '',
+          district: '',
+          pincode: '',
+          address: edit.consignor.address,
+          gstin: edit.consignor.gstin,
+          phoneNumber: edit.consignor.phone,
+          supervisors: const [],
+          assistants: const [],
+          isActive: true,
+          isDeleted: false,
+        );
+      }
+      if (edit.consignee.godownId.isNotEmpty && !map.containsKey(edit.consignee.godownId)) {
+        map[edit.consignee.godownId] = GodownEntity(
+          id: edit.consignee.godownId,
+          godownId: edit.consignee.godownId,
+          name: edit.consignee.name.isNotEmpty ? edit.consignee.name : 'Consignee (${edit.consignee.godownId})',
+          type: GodownType.jobworkGodown,
+          country: '',
+          zone: '',
+          state: '',
+          district: '',
+          pincode: '',
+          address: edit.consignee.address,
+          gstin: edit.consignee.gstin,
+          phoneNumber: edit.consignee.phone,
+          supervisors: const [],
+          assistants: const [],
+          isActive: true,
+          isDeleted: false,
+        );
+      }
+    }
+
     return map.values.toList();
   }
+
+  List<GodownEntity> get _companyGodowns =>
+      _allGodowns.where((g) => g.type == GodownType.companyGodown).toList();
 
   GodownEntity? get _selectedConsignorGodown =>
       _allGodowns.where((g) => g.id == _consignorGodownId).firstOrNull;
@@ -124,6 +225,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
     if (_isEditMode) {
       final edit = widget.challanToEdit!;
       _programType = edit.type;
+      _companyGodownId = edit.companyGodownId.isNotEmpty ? edit.companyGodownId : null;
       _selectedDate = edit.date;
       _isGst = edit.isGst;
       _dcNoController.text = edit.dcNumber;
@@ -190,6 +292,15 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
       _inventoryController.fetchMasters(),
       _godownController.fetchGodowns(),
     ]);
+
+    // If new and godowns available, default companyGodown to first active company godown
+    if (!_isEditMode && _companyGodownId == null && _companyGodowns.isNotEmpty) {
+      final firstCompany = _companyGodowns.firstWhere(
+        (g) => g.isActive,
+        orElse: () => _companyGodowns.first,
+      );
+      _companyGodownId = firstCompany.id;
+    }
 
     // If new DC and godowns available, default consignor to first godown
     if (!_isEditMode && _allGodowns.isNotEmpty && _consignorGodownId == null) {
@@ -291,6 +402,11 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
 
   Future<void> _submit() async {
     setState(() => _formErrorMessage = null);
+
+    if (_companyGodownId == null || _companyGodownId!.trim().isEmpty) {
+      _showError('Please select Company Godown');
+      return;
+    }
 
     final bool isProcess = _programType.isProcessProgram;
 
@@ -457,6 +573,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
       success = await _challanController.updateDeliveryChallan(
         id: widget.challanToEdit!.id,
         type: _programType,
+        companyGodownId: _companyGodownId,
         programNumber: docNum,
         dcNumber: docNum,
         date: _selectedDate,
@@ -472,6 +589,7 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
     } else {
       success = await _challanController.createDeliveryChallan(
         type: _programType,
+        companyGodownId: _companyGodownId,
         programNumber: docNum,
         dcNumber: docNum,
         date: _selectedDate,
@@ -603,28 +721,35 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
             children: [
               Expanded(
                 flex: 3,
-                child: DropdownButtonFormField<String?>(
-                  value: _knittingGodownId,
-                  isExpanded: true,
-                  isDense: true,
-                  decoration: InputDecoration(
-                    labelText: 'Select ${_programType.partyNameLabel} / Godown',
-                    hintText: 'Choose to auto-fill details',
-                    border: const OutlineInputBorder(),
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.warehouse_outlined, size: 20),
-                  ),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Custom / None', style: TextStyle(fontSize: 13))),
-                    ..._allGodowns.map((g) {
-                      final type = g.type == GodownType.companyGodown ? 'Company' : 'Jobwork';
-                      return DropdownMenuItem(
-                        value: g.id,
-                        child: Text('${g.name} ($type)', style: const TextStyle(fontSize: 13)),
-                      );
-                    }),
-                  ],
-                  onChanged: _onKnittingGodownSelected,
+                child: Builder(
+                  builder: (context) {
+                    final isKnittingValid = _allGodowns.any((g) => g.id == _knittingGodownId);
+                    final activeKnittingId = isKnittingValid ? _knittingGodownId : null;
+                    return DropdownButtonFormField<String?>(
+                      key: ValueKey('knitting_godown_${activeKnittingId}_${_allGodowns.length}'),
+                      initialValue: activeKnittingId,
+                      isExpanded: true,
+                      isDense: true,
+                      decoration: InputDecoration(
+                        labelText: 'Select ${_programType.partyNameLabel} / Godown',
+                        hintText: 'Choose to auto-fill details',
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.warehouse_outlined, size: 20),
+                      ),
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('Custom / None', style: TextStyle(fontSize: 13))),
+                        ..._allGodowns.map((g) {
+                          final type = g.type == GodownType.companyGodown ? 'Company' : 'Jobwork';
+                          return DropdownMenuItem(
+                            value: g.id,
+                            child: Text('${g.name} ($type)', style: const TextStyle(fontSize: 13)),
+                          );
+                        }),
+                      ],
+                      onChanged: _onKnittingGodownSelected,
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
@@ -1071,6 +1196,44 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                               ],
                             ),
                           ),
+
+                          // Mandatory Company Godown Selector
+                          SizedBox(
+                            width: 250,
+                            child: Builder(
+                              builder: (context) {
+                                final isCompanyValid = _companyGodowns.any((g) => g.id == _companyGodownId);
+                                final activeCompanyId = isCompanyValid ? _companyGodownId : null;
+                                return DropdownButtonFormField<String?>(
+                                  key: ValueKey('company_godown_${activeCompanyId}_${_companyGodowns.length}'),
+                                  initialValue: activeCompanyId,
+                                  isDense: true,
+                                  isExpanded: true,
+                                  decoration: InputDecoration(
+                                    labelText: 'Company Godown *',
+                                    border: const OutlineInputBorder(),
+                                    isDense: true,
+                                    prefixIcon: const Icon(Icons.business_outlined, size: 18),
+                                    helperText: widget.challanToEdit?.isFromStockTransfer == true
+                                        ? 'From Stock Transfer'
+                                        : null,
+                                  ),
+                                  items: [
+                                    const DropdownMenuItem(value: null, child: Text('Select Company Godown *', style: TextStyle(fontSize: 13))),
+                                    ..._companyGodowns.map(
+                                      (g) => DropdownMenuItem(
+                                        value: g.id,
+                                        child: Text(g.name, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                                      ),
+                                    ),
+                                  ],
+                                  onChanged: widget.challanToEdit?.isFromStockTransfer == true
+                                      ? null
+                                      : (val) => setState(() => _companyGodownId = val),
+                                );
+                              },
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1097,24 +1260,34 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                                 children: [
                                   const Text('Consignor / Dispatch From', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.blue)),
                                   const SizedBox(height: 8),
-                                  DropdownButtonFormField<String?>(
-                                    value: _consignorGodownId,
-                                    isExpanded: true,
-                                    isDense: true,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Select Consignor (Godown) *',
-                                      border: OutlineInputBorder(),
-                                      isDense: true,
-                                      prefixIcon: Icon(Icons.warehouse_outlined, size: 20),
-                                    ),
-                                    items: _allGodowns.map((g) {
-                                      final type = g.type == GodownType.companyGodown ? 'Company' : 'Jobwork';
-                                      return DropdownMenuItem(
-                                        value: g.id,
-                                        child: Text('${g.name} ($type)', style: const TextStyle(fontSize: 13)),
+                                  Builder(
+                                    builder: (context) {
+                                      final isConsignorValid = _allGodowns.any((g) => g.id == _consignorGodownId);
+                                      final activeConsignorId = isConsignorValid ? _consignorGodownId : null;
+                                      return DropdownButtonFormField<String?>(
+                                        key: ValueKey('consignor_godown_${activeConsignorId}_${_allGodowns.length}'),
+                                        initialValue: activeConsignorId,
+                                        isExpanded: true,
+                                        isDense: true,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Select Consignor (Godown) *',
+                                          border: OutlineInputBorder(),
+                                          isDense: true,
+                                          prefixIcon: Icon(Icons.warehouse_outlined, size: 20),
+                                        ),
+                                        items: [
+                                          const DropdownMenuItem(value: null, child: Text('Select Consignor', style: TextStyle(fontSize: 13))),
+                                          ..._allGodowns.map((g) {
+                                            final type = g.type == GodownType.companyGodown ? 'Company' : 'Jobwork';
+                                            return DropdownMenuItem(
+                                              value: g.id,
+                                              child: Text('${g.name} ($type)', style: const TextStyle(fontSize: 13)),
+                                            );
+                                          }),
+                                        ],
+                                        onChanged: (val) => setState(() => _consignorGodownId = val),
                                       );
-                                    }).toList(),
-                                    onChanged: (val) => setState(() => _consignorGodownId = val),
+                                    },
                                   ),
                                   if (_selectedConsignorGodown != null) ...[
                                     const SizedBox(height: 10),
@@ -1140,24 +1313,34 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                                 children: [
                                   const Text('Consignee / Deliver To', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.green)),
                                   const SizedBox(height: 8),
-                                  DropdownButtonFormField<String?>(
-                                    value: _consigneeGodownId,
-                                    isExpanded: true,
-                                    isDense: true,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Select Consignee (Godown) *',
-                                      border: OutlineInputBorder(),
-                                      isDense: true,
-                                      prefixIcon: Icon(Icons.warehouse_outlined, size: 20),
-                                    ),
-                                    items: _allGodowns.map((g) {
-                                      final type = g.type == GodownType.companyGodown ? 'Company' : 'Jobwork';
-                                      return DropdownMenuItem(
-                                        value: g.id,
-                                        child: Text('${g.name} ($type)', style: const TextStyle(fontSize: 13)),
+                                  Builder(
+                                    builder: (context) {
+                                      final isConsigneeValid = _allGodowns.any((g) => g.id == _consigneeGodownId);
+                                      final activeConsigneeId = isConsigneeValid ? _consigneeGodownId : null;
+                                      return DropdownButtonFormField<String?>(
+                                        key: ValueKey('consignee_godown_${activeConsigneeId}_${_allGodowns.length}'),
+                                        initialValue: activeConsigneeId,
+                                        isExpanded: true,
+                                        isDense: true,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Select Consignee (Godown) *',
+                                          border: OutlineInputBorder(),
+                                          isDense: true,
+                                          prefixIcon: Icon(Icons.warehouse_outlined, size: 20),
+                                        ),
+                                        items: [
+                                          const DropdownMenuItem(value: null, child: Text('Select Consignee', style: TextStyle(fontSize: 13))),
+                                          ..._allGodowns.map((g) {
+                                            final type = g.type == GodownType.companyGodown ? 'Company' : 'Jobwork';
+                                            return DropdownMenuItem(
+                                              value: g.id,
+                                              child: Text('${g.name} ($type)', style: const TextStyle(fontSize: 13)),
+                                            );
+                                          }),
+                                        ],
+                                        onChanged: (val) => setState(() => _consigneeGodownId = val),
                                       );
-                                    }).toList(),
-                                    onChanged: (val) => setState(() => _consigneeGodownId = val),
+                                    },
                                   ),
                                   if (_selectedConsigneeGodown != null) ...[
                                     const SizedBox(height: 10),
@@ -1216,18 +1399,25 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                                 flex: 3,
                                 child: Column(
                                   children: [
-                                    DropdownButtonFormField<ItemEntity?>(
-                                      value: r.selectedItem,
-                                      isExpanded: true,
-                                      isDense: true,
-                                      decoration: const InputDecoration(labelText: 'Select Item', isDense: true, border: OutlineInputBorder()),
-                                      items: [
-                                        const DropdownMenuItem(value: null, child: Text('Custom Description', style: TextStyle(fontSize: 12))),
-                                        ..._inventoryController.items.map(
-                                          (it) => DropdownMenuItem(value: it, child: Text(it.name, style: const TextStyle(fontSize: 12))),
-                                        ),
-                                      ],
-                                      onChanged: (it) => _onItemSelected(idx, it),
+                                    Builder(
+                                      builder: (context) {
+                                        final isItemValid = _inventoryController.items.contains(r.selectedItem);
+                                        final activeItem = isItemValid ? r.selectedItem : null;
+                                        return DropdownButtonFormField<ItemEntity?>(
+                                          key: ValueKey('item_selector_${idx}_${activeItem?.id}_${_inventoryController.items.length}'),
+                                          initialValue: activeItem,
+                                          isExpanded: true,
+                                          isDense: true,
+                                          decoration: const InputDecoration(labelText: 'Select Item', isDense: true, border: OutlineInputBorder()),
+                                          items: [
+                                            const DropdownMenuItem(value: null, child: Text('Custom Description', style: TextStyle(fontSize: 12))),
+                                            ..._inventoryController.items.map(
+                                              (it) => DropdownMenuItem(value: it, child: Text(it.name, style: const TextStyle(fontSize: 12))),
+                                            ),
+                                          ],
+                                          onChanged: (it) => _onItemSelected(idx, it),
+                                        );
+                                      },
                                     ),
                                     const SizedBox(height: 6),
                                     TextField(
@@ -1253,18 +1443,25 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                                 child: Row(
                                   children: [
                                     Expanded(
-                                      child: DropdownButtonFormField<String?>(
-                                        value: r.uomId,
-                                        isExpanded: true,
-                                        isDense: true,
-                                        decoration: const InputDecoration(labelText: 'UOM', isDense: true, border: OutlineInputBorder()),
-                                        items: [
-                                          const DropdownMenuItem(value: null, child: Text('-', style: TextStyle(fontSize: 12))),
-                                          ..._inventoryController.uoms.map(
-                                            (u) => DropdownMenuItem(value: u.id, child: Text(u.symbol, style: const TextStyle(fontSize: 12))),
-                                          ),
-                                        ],
-                                        onChanged: (val) => setState(() => r.uomId = val),
+                                      child: Builder(
+                                        builder: (context) {
+                                          final isUomValid = _inventoryController.uoms.any((u) => u.id == r.uomId);
+                                          final activeUomId = isUomValid ? r.uomId : null;
+                                          return DropdownButtonFormField<String?>(
+                                            key: ValueKey('uom_selector_${idx}_${activeUomId}_${_inventoryController.uoms.length}'),
+                                            initialValue: activeUomId,
+                                            isExpanded: true,
+                                            isDense: true,
+                                            decoration: const InputDecoration(labelText: 'UOM', isDense: true, border: OutlineInputBorder()),
+                                            items: [
+                                              const DropdownMenuItem(value: null, child: Text('-', style: TextStyle(fontSize: 12))),
+                                              ..._inventoryController.uoms.map(
+                                                (u) => DropdownMenuItem(value: u.id, child: Text(u.symbol, style: const TextStyle(fontSize: 12))),
+                                              ),
+                                            ],
+                                            onChanged: (val) => setState(() => r.uomId = val),
+                                          );
+                                        },
                                       ),
                                     ),
                                     const SizedBox(width: 4),
@@ -1293,18 +1490,25 @@ class _DeliveryChallanEntryDialogState extends State<DeliveryChallanEntryDialog>
                                     ),
                                     const SizedBox(width: 4),
                                     Expanded(
-                                      child: DropdownButtonFormField<String?>(
-                                        value: r.perId,
-                                        isExpanded: true,
-                                        isDense: true,
-                                        decoration: const InputDecoration(labelText: 'Per', isDense: true, border: OutlineInputBorder()),
-                                        items: [
-                                          const DropdownMenuItem(value: null, child: Text('-', style: TextStyle(fontSize: 12))),
-                                          ..._inventoryController.perUnits.map(
-                                            (p) => DropdownMenuItem(value: p.id, child: Text(p.symbol, style: const TextStyle(fontSize: 12))),
-                                          ),
-                                        ],
-                                        onChanged: (val) => setState(() => r.perId = val),
+                                      child: Builder(
+                                        builder: (context) {
+                                          final isPerValid = _inventoryController.perUnits.any((p) => p.id == r.perId);
+                                          final activePerId = isPerValid ? r.perId : null;
+                                          return DropdownButtonFormField<String?>(
+                                            key: ValueKey('per_selector_${idx}_${activePerId}_${_inventoryController.perUnits.length}'),
+                                            initialValue: activePerId,
+                                            isExpanded: true,
+                                            isDense: true,
+                                            decoration: const InputDecoration(labelText: 'Per', isDense: true, border: OutlineInputBorder()),
+                                            items: [
+                                              const DropdownMenuItem(value: null, child: Text('-', style: TextStyle(fontSize: 12))),
+                                              ..._inventoryController.perUnits.map(
+                                                (p) => DropdownMenuItem(value: p.id, child: Text(p.symbol, style: const TextStyle(fontSize: 12))),
+                                              ),
+                                            ],
+                                            onChanged: (val) => setState(() => r.perId = val),
+                                          );
+                                        },
                                       ),
                                     ),
                                   ],

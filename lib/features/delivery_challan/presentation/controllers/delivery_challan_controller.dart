@@ -125,6 +125,7 @@ class DeliveryChallanController extends ChangeNotifier {
 
   Future<bool> createDeliveryChallan({
     ProcessProgramType? type,
+    String? companyGodownId,
     String? programNumber,
     String? dcNumber,
     required DateTime date,
@@ -147,6 +148,7 @@ class DeliveryChallanController extends ChangeNotifier {
     try {
       final created = await repository.createDeliveryChallan(
         type: actualType,
+        companyGodownId: companyGodownId,
         programNumber: programNumber,
         dcNumber: dcNumber,
         date: date,
@@ -177,6 +179,7 @@ class DeliveryChallanController extends ChangeNotifier {
   Future<bool> updateDeliveryChallan({
     required String id,
     ProcessProgramType? type,
+    String? companyGodownId,
     String? programNumber,
     String? dcNumber,
     DateTime? date,
@@ -198,6 +201,7 @@ class DeliveryChallanController extends ChangeNotifier {
       final updated = await repository.updateDeliveryChallan(
         id: id,
         type: type,
+        companyGodownId: companyGodownId,
         programNumber: programNumber,
         dcNumber: dcNumber,
         date: date,

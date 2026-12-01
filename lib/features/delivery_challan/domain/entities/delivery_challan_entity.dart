@@ -1,3 +1,5 @@
+import '../../../admin/domain/entities/godown_entity.dart';
+
 enum ProcessProgramType {
   deliveryChallan('DELIVERY_CHALLAN', 'Delivery Challan'),
   knittingProgram('KNITTING_PROGRAM', 'Knitting Program'),
@@ -211,6 +213,8 @@ typedef ProcessProgramItemEntity = DeliveryChallanItemEntity;
 
 class DeliveryChallanEntity {
   final String id;
+  final String companyGodownId;
+  final GodownEntity? companyGodown;
   final ProcessProgramType type;
   final String programNumber;
   final String dcNumber;
@@ -233,6 +237,8 @@ class DeliveryChallanEntity {
 
   const DeliveryChallanEntity({
     required this.id,
+    this.companyGodownId = '',
+    this.companyGodown,
     this.type = ProcessProgramType.deliveryChallan,
     this.programNumber = '',
     required this.dcNumber,
